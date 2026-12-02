@@ -17,7 +17,9 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   for(let i=0;i<60;i++){await new Promise(r=>setTimeout(r,25));const d=frame.contentDocument;if(d?.documentElement?.hasAttribute('data-intro-boot')&&d.querySelector('.shell')){sawCurtain=frame.contentWindow.getComputedStyle(d.querySelector('.shell')).visibility==='hidden';break}}
   let w=prep(await loading);
   assert(sawCurtain,'First paint hides app shell while intro script is still loading');
-  w=await load('&nauvis-update=1.1.29');
+  w.localStorage.setItem('nauvis-focus-mode-v1','full');
+  w=await load('&nauvis-update=1.1.30');
+  assert(w.document.body.dataset.appMode==='focus'&&w.document.querySelector('#build.active')&&!w.document.querySelector('#balance.active'),'Old full-mode preference cannot restore old startup page');
   assert(!w.NauvisIntro.active()&&!w.document.documentElement.hasAttribute('data-intro-boot'),'Update navigation skips intro and leaves no curtain');prep(w);
   w=await load('&recover=1');
   assert(!w.NauvisIntro.active()&&!w.document.documentElement.hasAttribute('data-intro-boot'),'Recovery navigation skips intro and leaves no curtain');prep(w);
@@ -408,6 +410,22 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   click(w,'[data-common-tab="nuclear"]');
   await new Promise(r=>w.requestAnimationFrame(()=>w.requestAnimationFrame(r)));
   assert(w.document.documentElement.scrollWidth-w.innerWidth<=3,'Nuclear graphs fit mobile without horizontal overflow');
+  w.NauvisFocus.setMode('focus');w.activateWorkspace('build');
+  const polishBefore=snap(w);
+  const picker=w.document.querySelector('#build .ratio-recipe-search');picker.open=true;
+  assert(w.document.querySelector('#build [data-recipe-show-all]'),'Recipe picker opens with quick picks rather than full catalog');
+  set(w,'#build [data-ratio-search]','green circuits','input');
+  assert(w.document.querySelector('#build [data-recipe-pick="electronic-circuit"]'),'Practical circuit alias finds correct recipe');
+  click(w,'#build [data-recipe-pick="electronic-circuit"]');
+  w.document.querySelector('#build .ratio-recipe-search').open=true;
+  assert(w.document.querySelector('#build [data-recipe-results]').textContent.includes('RECENT'),'Chosen recipe appears in recent list');
+  w.document.querySelector('#build .ratio-recipe-search').open=false;
+  const comparison=w.document.querySelector('#build [data-upgrade-comparison]');comparison.open=true;
+  set(w,'#build [data-compare-count]','20','input');
+  const bars=w.document.querySelectorAll('#build .upgrade-comparison-track>span');
+  assert(bars.length===4&&w.document.querySelector('#build [data-compare-bars]').textContent.includes('1,800/min'),'Four visual comparisons use common machine count');
+  assert(JSON.stringify(polishBefore.setup)===JSON.stringify(snap(w).setup)&&JSON.stringify(polishBefore.plan.projects)===JSON.stringify(snap(w).plan.projects),'Upgrade comparisons and picker do not change construction or actual counts');
+  assert(w.document.documentElement.scrollWidth-w.innerWidth<=3,'Comparison fits mobile layout');
   await fetch('/__result',{method:'POST',body:JSON.stringify({ok:true,checks})});
  }catch(err){await fetch('/__result',{method:'POST',body:JSON.stringify({ok:false,error:err.stack||String(err),checks})})}
 })();
