@@ -377,9 +377,9 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   assert(count(w)===8&&snap(w).setup.logisticsDrafts.length===1,'Complete backup restores actual inventory and draft');
   w.activateWorkspace('build');
   const beforeRatios=snap(w);
-  const panel=w.document.querySelector('.common-ratios-panel');
-  assert(panel&&!panel.open,'Common ratios is compact and collapsed by default');
-  panel.open=true;set(w,'#commonReactorCount','4');
+  const commonPanel=w.document.querySelector('.common-ratios-panel');
+  assert(commonPanel&&!commonPanel.open,'Common ratios is compact and collapsed by default');
+  commonPanel.open=true;set(w,'#commonReactorCount','4');
   assert(w.document.querySelector('#commonNuclearResult').textContent.includes('480 MW')&&w.document.querySelector('#commonNuclearResult').textContent.includes('83'),'Nuclear UI calculates adjacent four reactor block');
   set(w,'#commonSeed','40','input');
   assert(w.document.querySelector('#commonEnrichmentResult').textContent.includes('0'),'Kovarex seed inputs update immediately');
