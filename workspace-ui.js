@@ -106,9 +106,7 @@ function onActivate(view){
  refresh(view);root.NauvisJournal?.render?.();
 }
 function init(){
- for(const id of ['build','factory'])makeModeSwitch(id);
- for(const id of ['setup','balance','logistics'])makeFactoryModeSwitch(id);
- ids.forEach(injectOverview);
+ // The old overview and mode-switch builders are retired from the live shell.
  initFolds();
  root.NauvisWorkspace={onActivate,refresh,jump,lastPlanMode:()=>lastPlanMode,lastFactoryMode:()=>lastFactoryMode};
  refresh();root.NauvisJournal?.render?.();
