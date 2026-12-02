@@ -96,8 +96,8 @@ test('Factory, Balance and recipe picker show text alongside decorative icons',(
 test('six modes share a warm-to-purple-to-blue spectrum and teal Construction mode',()=>{
  const uiCSS=read('workspace-v025.css');
  const nav=html.match(/<nav class="nav"[\s\S]*?<\/nav>/)?.[0]||'';
- assert.deepEqual([...nav.matchAll(/<button data-view="([^"]+)"/g)].map(x=>x[1]),
-  ['learn','setup','build']);
+ assert.deepEqual([...nav.matchAll(/data-focus-view="([^"]+)"/g)].map(x=>x[1]),
+  ['build','factory','log']);
  const expected=[
   ['guide','#eec277','learn'],['factory','#efa08e','setup'],
   ['balance','#e5a1cf','balance'],['logistics','#b6a6f1','logistics'],['planner','#65b5ff','build'],
@@ -113,7 +113,7 @@ test('six modes share a warm-to-purple-to-blue spectrum and teal Construction mo
  assert.match(uiCSS,/button\[data-plan-target="build"\] \.plan-switch-light/);
  assert.match(uiCSS,/button\[data-plan-target="factory"\] \.plan-switch-light/);
  assert.match(projectsCSS,/\.command-chrome \.nav-track>button::after/);
- assert.ok(html.indexOf('href="./projects.css?v=1.1.29"')<html.indexOf('href="./workspace-v025.css?v=1.1.29"'));
+ assert.ok(html.indexOf('href="./projects.css?v=1.1.30"')<html.indexOf('href="./workspace-v025.css?v=1.1.30"'));
 });
 
 test('responsive gradient paints each real navigation segment',()=>{
@@ -135,12 +135,12 @@ test('gradient and icons still share the same iPhone-responsive background strat
 });
 
 test('first render loads icon system before inline rendering and caches both files offline',()=>{
- assert.ok(html.indexOf('src="./item-icons.js?v=1.1.29"')<html.indexOf('/* Verified standard recipes.'));
- assert.match(html,/href="\.\/item-icons\.css\?v=1\.1\.29"/);
- assert.match(sw,/nauvis-shell-v10129/);
+ assert.ok(html.indexOf('src="./item-icons.js?v=1.1.30"')<html.indexOf('/* Verified standard recipes.'));
+ assert.match(html,/href="\.\/item-icons\.css\?v=1\.1\.30"/);
+ assert.match(sw,/nauvis-shell-v10130/);
  assert.match(sw,/'\.\/item-icons\.js','\.\/item-icons\.css'/);
- assert.match(html,/Nauvis Command Center v1\.1\.29/);
- assert.equal((html.match(/<button data-view=/g)||[]).length,3);
+ assert.match(html,/Nauvis Command Center v1\.1\.30/);
+ assert.equal((html.match(/data-focus-view=/g)||[]).length,3);
 });
 
 test('every modeled item has an explicit visual identity with no duplicate artwork',()=>{
