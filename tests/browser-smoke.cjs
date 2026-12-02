@@ -17,7 +17,7 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   for(let i=0;i<60;i++){await new Promise(r=>setTimeout(r,25));const d=frame.contentDocument;if(d?.documentElement?.hasAttribute('data-intro-boot')&&d.querySelector('.shell')){sawCurtain=frame.contentWindow.getComputedStyle(d.querySelector('.shell')).visibility==='hidden';break}}
   let w=prep(await loading);
   assert(sawCurtain,'First paint hides app shell while intro script is still loading');
-  w=await load('&nauvis-update=1.1.27');
+  w=await load('&nauvis-update=1.1.28');
   assert(!w.NauvisIntro.active()&&!w.document.documentElement.hasAttribute('data-intro-boot'),'Update navigation skips intro and leaves no curtain');prep(w);
   w=await load('&recover=1');
   assert(!w.NauvisIntro.active()&&!w.document.documentElement.hasAttribute('data-intro-boot'),'Recovery navigation skips intro and leaves no curtain');prep(w);
@@ -375,6 +375,28 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   click(w,'#nauvisCoach [data-coach-action="close"]');click(w,'#quickAddClose');
   w.NauvisLocal.apply(backup);
   assert(count(w)===8&&snap(w).setup.logisticsDrafts.length===1,'Complete backup restores actual inventory and draft');
+  w.activateWorkspace('build');
+  const beforeRatios=snap(w);
+  const panel=w.document.querySelector('.common-ratios-panel');
+  assert(panel&&!panel.open,'Common ratios is compact and collapsed by default');
+  panel.open=true;set(w,'#commonReactorCount','4');
+  assert(w.document.querySelector('#commonNuclearResult').textContent.includes('480 MW')&&w.document.querySelector('#commonNuclearResult').textContent.includes('83'),'Nuclear UI calculates adjacent four reactor block');
+  set(w,'#commonSeed','40','input');
+  assert(w.document.querySelector('#commonEnrichmentResult').textContent.includes('0'),'Kovarex seed inputs update immediately');
+  click(w,'[data-common-tab="ratios"]');
+  assert(!w.document.querySelector('[data-common-pane="ratios"]').hidden&&w.document.querySelector('[data-common-pane="nuclear"]').hidden,'Reference tabs switch without leaving Planner');
+  click(w,'[data-common-plan="electronic-circuit"]');
+  assert(w.NauvisRatioExplorer.currentResult().recipe==='electronic-circuit'||w.document.querySelector('#build [data-ratio-field="id"]').value==='electronic-circuit','Common ratio shortcut opens matching recipe');
+  click(w,'[data-common-tab="profile"]');
+  set(w,'#commonModuleKind','speed');set(w,'#commonModuleTier','1');set(w,'#commonModuleCount','4');set(w,'#commonBeacons','1');set(w,'#commonBeaconTier','1');
+  assert(w.document.querySelector('#commonProfileResult').textContent.includes('60'),'Beacon profile calculates normal one-beacon bonus');
+  click(w,'#commonApplyProfile');
+  const afterProfile=snap(w);
+  assert(afterProfile.guide.machine===1.25&&afterProfile.guide.belt===2700&&afterProfile.guide.beaconSpeed===60&&afterProfile.guide.moduleCount===4,'Profile applies and persists Assembler 3 blue belts and modules');
+  assert(JSON.stringify(beforeRatios.setup)===JSON.stringify(afterProfile.setup)&&JSON.stringify(beforeRatios.plan.projects)===JSON.stringify(afterProfile.plan.projects),'Reference and profile never mutate saved construction or actual inventory');
+  frame.style.width='375px';
+  await new Promise(r=>w.requestAnimationFrame(()=>w.requestAnimationFrame(r)));
+  assert(w.document.documentElement.scrollWidth-w.innerWidth<=3,'Open common ratios panel fits mobile');
   await fetch('/__result',{method:'POST',body:JSON.stringify({ok:true,checks})});
  }catch(err){await fetch('/__result',{method:'POST',body:JSON.stringify({ok:false,error:err.stack||String(err),checks})})}
 })();
