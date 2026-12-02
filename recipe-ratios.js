@@ -103,9 +103,10 @@ function recipeGroup(id){
  if(/plate$|brick$|plastic-bar|sulfur|fuel|uranium-|lubricant|barrel$|petroleum-gas|heavy-oil|light-oil|^explosives$/.test(id))return RECIPE_GROUPS[2];
  return RECIPE_GROUPS[9];
 }
+const RECIPE_ALIASES={'electronic-circuit':'green circuit green chips','advanced-circuit':'red circuit red chips','processing-unit':'blue circuit blue chips','low-density-structure':'lds','assembling-machine-3':'assembler 3 am3','assembling-machine-2':'assembler 2 am2','express-transport-belt':'blue belt','fast-transport-belt':'red belt','bulk-inserter':'green inserter stack inserter','uranium-fuel-cell':'nuclear fuel cells','automation-science-pack':'red science','logistic-science-pack':'green science','chemical-science-pack':'blue science','production-science-pack':'purple science','utility-science-pack':'yellow science','military-science-pack':'black science'};
 function recipeMatches(order,recipes,category='all',query=''){
- const q=String(query).trim().toLowerCase();
- return [...new Set(order)].filter(id=>recipes[id]&&(category==='all'||recipeGroup(id)===category)&&(!q||id.includes(q.replace(/\s+/g,'-'))||recipes[id][0].toLowerCase().includes(q))).sort((a,b)=>recipes[a][0].localeCompare(recipes[b][0]));
+ const q=String(query).trim().toLowerCase().replace(/[-_]+/g,' ').split(/\s+/).filter(Boolean);
+ return [...new Set(order)].filter(id=>recipes[id]&&(category==='all'||recipeGroup(id)===category)&&q.every(token=>(id.replace(/-/g,' ')+' '+recipes[id][0].toLowerCase()+' '+(RECIPE_ALIASES[id]||'')).includes(token))).sort((a,b)=>recipes[a][0].localeCompare(recipes[b][0]));
 }
 // Minimum dedicated lanes per ingredient, then pair odd residual lanes
 // within ONE receiving production array. This never pairs unrelated arrays.
@@ -174,7 +175,12 @@ const state={id:guide.goal,rate:guide.rate,machine:guide.machine,source:guide.so
  moduleType:guide.moduleType||'none',moduleCount:guide.moduleCount||0,moduleType2:guide.moduleType2||'none',moduleCount2:guide.moduleCount2||0,
  machineQuality:guide.machineQuality||'normal',beaconSpeed:guide.beaconSpeed||0,preset:'custom'};
 const recipes=R,contexts={stopBus:STOP_BUS,stopRaw:STOP_RAW,fluids:FLUID,names};
-let recipeFilter='',recipeCategory='all',laneRounded=false,laneArray=null,laneOpen=false;
+let recipeFilter='',recipeCategory='all',laneRounded=false,laneArray=null,laneOpen=false,upgradeOpen=false,upgradeCount=20;
+const readIds=key=>{try{const ids=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(ids)?ids.filter(id=>typeof id==='string'&&recipes[id]):[]}catch{return []}};
+let favoriteIds=readIds('nauvis-recipe-favorites-v1'),recentIds=readIds('nauvis-recipe-recent-v1').slice(0,8);
+const persistIds=(key,ids)=>{try{localStorage.setItem(key,JSON.stringify(ids))}catch{}};
+function rememberRecipe(id){recentIds=[id,...recentIds.filter(x=>x!==id)].slice(0,8);persistIds('nauvis-recipe-recent-v1',recentIds)}
+function toggleFavorite(id){favoriteIds=favoriteIds.includes(id)?favoriteIds.filter(x=>x!==id):[id,...favoriteIds];persistIds('nauvis-recipe-favorites-v1',favoriteIds)}
 const recommendation=()=>root.NauvisPresets?.recommendation(state.id,recipes,state.machine)||{starter:30,balanced:60,expand:120,rationale:'Choose an item and target.'};
 state.preset=root.NauvisPresets?.modeFor(state.rate,recommendation())||'custom';
 const colorFor=(id,kind)=>csscolor(id,kind);
@@ -192,10 +198,31 @@ function groupedOptions(){
   }).join('');
 }
 function recipeResults(){
-
- const matches=matchingRecipes(),shown=matches;
+ const matches=matchingRecipes();
+ const tile=id=>'<button type="button" data-recipe-pick="'+escape(id)+'" aria-pressed="'+(id===state.id)+'">'+itemGlyph(id,25)+'<span>'+escape(recipes[id][0])+'</span>'+(favoriteIds.includes(id)?'<small class="recipe-star" aria-label="Favorite">★</small>':'')+'</button>';
+ const group=(label,ids)=>ids.length?'<div class="recipe-picker-group"><small>'+label+'</small><div class="recipe-result-grid">'+ids.map(tile).join('')+'</div></div>':'';
+ const featured=!recipeFilter&&recipeCategory==='all',fav=featured?favoriteIds.filter(id=>matches.includes(id)):[],recent=featured?recentIds.filter(id=>matches.includes(id)&&!fav.includes(id)):[];
+ const rest=matches.filter(id=>!fav.includes(id)&&!recent.includes(id));
  return '<div class="recipe-result-count">'+matches.length+' matching recipe'+(matches.length===1?'':'s')+'</div>'+
-  (shown.length?'<div class="recipe-result-grid">'+shown.map(id=>'<button type="button" data-recipe-pick="'+escape(id)+'" aria-pressed="'+(id===state.id)+'">'+itemGlyph(id,25)+'<span>'+escape(recipes[id][0])+'</span></button>').join('')+'</div>':'<p class="ratio-muted">No matching recipes. Try another search.</p>');
+  group('FAVORITES',fav)+group('RECENT',recent)+group(featured?'ALL RECIPES':'RESULTS',rest)+
+  (!matches.length?'<p class="ratio-muted">No matching recipes. Try another search.</p>':'');
+}
+function upgradeComparison(){
+ const recipe=recipes[state.id],lib=root.NauvisEffects;
+ if(!recipe||!lib)return '';
+ const base={machine:.75,moduleType:'none',moduleCount:0,moduleType2:'none',moduleCount2:0,machineQuality:'normal',beaconSpeed:0};
+ const variants=recipe[3]==='asm'?[
+  ['Assembler 2',base],['Assembler 3',{...base,machine:1.25}],
+  ['Assembler 3 + 4 speed 1',{...base,machine:1.25,moduleType:'speed1',moduleCount:4}],
+  ['Current Planner profile',state]
+ ]:[['Base machine',base],['Current Planner profile',state]];
+ const rows=variants.map(([label,cfg])=>({label,...lib.recipeRates(state.id,recipe,cfg,upgradeCount)}));
+ const max=Math.max(1,...rows.map(r=>r.output)),baseRate=rows[0].output;
+ const inputs=Object.entries(rows.at(-1).inputs);
+ return '<details class="ratio-upgrade" data-upgrade-panel '+(upgradeOpen?'open':'')+'><summary><b>Production upgrade comparison</b><small>Compare the same number of machines</small></summary>'+
+ '<div class="ratio-upgrade-body"><div class="ratio-upgrade-count"><label for="ratio-upgrade-count">Existing machine count</label><input data-upgrade-count id="ratio-upgrade-count" type="number" inputmode="numeric" min="1" max="100000" step="1" value="'+upgradeCount+'"></div>'+
+ '<div class="ratio-upgrade-bars">'+rows.map((r,i)=>'<div class="ratio-upgrade-row'+(i===rows.length-1?' current':'')+'"><div><span>'+escape(r.label)+'</span><strong>'+number(r.output)+'/min</strong></div><div class="ratio-upgrade-track" role="meter" aria-label="'+escape(r.label)+' output" aria-valuemin="0" aria-valuemax="'+max+'" aria-valuenow="'+r.output+'"><span style="width:'+r.output/max*100+'%"></span></div><small>'+number(r.output/baseRate)+'× base capacity</small></div>').join('')+'</div>'+
+ '<details class="ratio-upgrade-inputs"><summary>Inputs required at current profile</summary>'+inputs.map(([id,rate])=>'<div>'+itemGlyph(id,18)+'<span>'+escape(recipes[id]?.[0]||names[id]||id)+'</span><b>'+number(rate)+'/min</b></div>').join('')+'</details><p class="ratio-muted">Rated output with uninterrupted inputs and power. Compare output, not measured throughput. No changes to inventory or saved projects.</p></div></details>';
 }
 function descriptionForRate(r){
  return number(r.needed)+' output/min ÷ '+precision(r.effectiveOutputPerCraft||r.outputPerCraft)+' effective per craft = '+precision(r.craftsPerMinute)+' crafts/min.';
@@ -238,7 +265,7 @@ function buildView(result,card){
   '<div class="ratio-field"><label for="'+id('beaconSpeed')+'">Effective beacon speed bonus (%)</label><input data-ratio-field="beaconSpeed" id="'+id('beaconSpeed')+'" type="number" inputmode="decimal" min="0" max="300" step="1" value="'+state.beaconSpeed+'"></div></div>'+
   '<p class="ratio-advanced-note">Use the actual additive speed bonus contributed by beacons, not the number of beacons. Factorio 2.0 beacon transmission has diminishing returns. Machine quality changes crafting speed, not the quality of products. Generic furnaces are held at 2× speed without module assumptions.</p></div></details>';
  const fieldset='<div class="ratio-picker ratio-primary-controls"><div class="ratio-fields ratio-primary-fields">'+
-    '<div class="ratio-field ratio-recipe-field"><label>Recipe</label><details class="ratio-recipe-search"><summary>'+itemGlyph(state.id,25)+'<span>'+escape(recipes[state.id][0])+'</span><span aria-hidden="true">⌄</span></summary><div class="ratio-search-fields"><input id="'+id('search')+'" data-ratio-search type="search" aria-label="Find recipe" placeholder="Search recipes…" value="'+escape(recipeFilter)+'" autocomplete="off"><div data-recipe-results>'+recipeResults()+'</div></div></details><select hidden id="'+id('id')+'" data-ratio-field="id" aria-label="Selected recipe">'+groupedOptions()+'</select></div>'+
+    '<div class="ratio-field ratio-recipe-field"><label>Recipe</label><details class="ratio-recipe-search"><summary>'+itemGlyph(state.id,25)+'<span>'+escape(recipes[state.id][0])+'</span><span aria-hidden="true">⌄</span></summary><div class="ratio-search-fields"><input id="'+id('search')+'" data-ratio-search type="search" aria-label="Find recipe" placeholder="Search recipes or nicknames…" value="'+escape(recipeFilter)+'" autocomplete="off"><div class="recipe-picker-tools"><select data-recipe-category aria-label="Recipe category">'+select([['all','All categories'],...RECIPE_GROUPS.map(g=>[g,g])],recipeCategory)+'</select><button type="button" data-recipe-favorite aria-pressed="'+favoriteIds.includes(state.id)+'">'+(favoriteIds.includes(state.id)?'★ Unpin current':'☆ Pin current')+'</button></div><div data-recipe-results>'+recipeResults()+'</div></div></details><select hidden id="'+id('id')+'" data-ratio-field="id" aria-label="Selected recipe">'+groupedOptions()+'</select></div>'+
     '<div class="ratio-field"><label for="'+id('rate')+'">Output / min</label><input id="'+id('rate')+'" data-ratio-field="rate" type="number" inputmode="decimal" min="0" max="25000" step="0.1" value="'+state.rate+'"></div></div></div>'+
     '<section class="ratio-preset-panel ratio-compact-presets" aria-label="Output target recommendation"><div class="ratio-preset-options">'+presetButtons+'</div></section>';
  const settings='<details class="ratio-planning-settings" data-ratio-settings><summary>Production settings <small>'+escape(state.machine===1.25?'Assembler 3':'Assembler 2')+' · '+(state.source==='bus'?'Bus-fed':'Raw inputs')+(advancedOn?' · Upgrades active':'')+'</small></summary><div class="ratio-settings-body"><div class="ratio-fields">'+
@@ -270,7 +297,7 @@ function buildView(result,card){
  return fieldset+
   '<div data-ratio-flow-root class="ratio-flow-root"></div>'+
   '<div class="ratio-primary-actions"><button class="ratio-save-project" data-ratio-project-save type="button">Add to Construction <span aria-hidden="true">→</span></button></div>'+
-  settings+lanePanel(result)+
+  settings+upgradeComparison()+lanePanel(result)+
   '<details class="ratio-explain ratio-technical" data-ratio-legacy-table><summary><span>Machine rates &amp; recipe math <small>Exact ratios, output per machine and rounding</small></span><span>⌄</span></summary>'+
   '<div class="ratio-explain-body"><div class="ratio-tablewrap" tabindex="0" aria-label="Machine ratio ledger, swipe sideways on mobile">'+
   '<table class="ratio-table"><thead><tr><th>Recipe</th><th>Required /min</th><th>Per machine /min</th><th>Exact machines</th><th>Build machines</th></tr></thead><tbody>'+tableRows+'</tbody></table></div>'+
@@ -298,6 +325,10 @@ function renderCard(card){
   };
   target.querySelector('.ratio-recipe-search')?.addEventListener('toggle',e=>{if(e.target.open)search?.focus({preventScroll:true})});
   search?.addEventListener('input',event=>{recipeFilter=event.target.value.trim().toLowerCase();updatePicker()});
+  target.querySelector('[data-recipe-category]')?.addEventListener('change',event=>{recipeCategory=event.target.value;updatePicker()});
+  target.querySelector('[data-recipe-favorite]')?.addEventListener('click',event=>{toggleFavorite(state.id);event.target.setAttribute('aria-pressed',String(favoriteIds.includes(state.id)));event.target.textContent=favoriteIds.includes(state.id)?'★ Unpin current':'☆ Pin current';updatePicker()});
+  target.querySelector('[data-upgrade-panel]')?.addEventListener('toggle',e=>{upgradeOpen=e.target.open});
+  target.querySelector('[data-upgrade-count]')?.addEventListener('change',e=>{const v=Number(e.target.value);if(Number.isInteger(v)&&v>=1&&v<=100000){upgradeCount=v;upgradeOpen=true;renderAll()}else e.target.value=upgradeCount});
   target.querySelector('[data-recipe-results]')?.addEventListener('click',event=>{
    const item=event.target.closest('[data-recipe-pick]');if(!item)return;
    const pick=target.querySelector('[data-ratio-field="id"]');if(pick){pick.value=item.dataset.recipePick;pick.dispatchEvent(new Event('change',{bubbles:true}))}
@@ -314,7 +345,7 @@ function renderCard(card){
     try{state.rate=assertFiniteRate(raw,'Target')}catch(err){state.rate=prev;target.querySelector('[data-ratio-error]').textContent=err.message;target.querySelector('[data-ratio-error]').hidden=false;event.target.value=String(prev);return}
     state.preset=root.NauvisPresets?.modeFor(state.rate,recommendation())||'custom';
    }else if(kind==='id'){
-    state.id=raw;state.preset='balanced';state.rate=recommendation().balanced;
+    state.id=raw;rememberRecipe(raw);state.preset='balanced';state.rate=recommendation().balanced;
     recipeFilter='';recipeCategory='all';
    }else{
     if(kind==='moduleCount'||kind==='moduleCount2'||kind==='beaconSpeed'){
@@ -374,7 +405,7 @@ root.NauvisRatioExplorer={refresh:renderAll,currentResult,applyProfile(profile){
   for(const key of ['id','rate','machine','source','belt','moduleType','moduleCount','moduleType2','moduleCount2','machineQuality','beaconSpeed'])
    if(goal[key]!==undefined)state[key]=goal[key];
   state.preset=root.NauvisPresets?.modeFor(state.rate,recommendation())||'custom';
-  recipeFilter='';recipeCategory='all';
+  rememberRecipe(state.id);recipeFilter='';recipeCategory='all';
   renderAll();
  },openAt(view){
  const card=document.querySelector('[data-ratio-explorer="'+view+'"]');
