@@ -17,7 +17,7 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   for(let i=0;i<60;i++){await new Promise(r=>setTimeout(r,25));const d=frame.contentDocument;if(d?.documentElement?.hasAttribute('data-intro-boot')&&d.querySelector('.shell')){sawCurtain=frame.contentWindow.getComputedStyle(d.querySelector('.shell')).visibility==='hidden';break}}
   let w=prep(await loading);
   assert(sawCurtain,'First paint hides app shell while intro script is still loading');
-  w=await load('&nauvis-update=1.1.28');
+  w=await load('&nauvis-update=1.1.29');
   assert(!w.NauvisIntro.active()&&!w.document.documentElement.hasAttribute('data-intro-boot'),'Update navigation skips intro and leaves no curtain');prep(w);
   w=await load('&recover=1');
   assert(!w.NauvisIntro.active()&&!w.document.documentElement.hasAttribute('data-intro-boot'),'Recovery navigation skips intro and leaves no curtain');prep(w);
@@ -381,10 +381,15 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   assert(commonPanel&&!commonPanel.open,'Common ratios is compact and collapsed by default');
   commonPanel.open=true;set(w,'#commonReactorCount','4');
   assert(w.document.querySelector('#commonNuclearResult').textContent.includes('480 MW')&&w.document.querySelector('#commonNuclearResult').textContent.includes('83'),'Nuclear UI calculates adjacent four reactor block');
+  assert(w.document.querySelector('#commonNuclearResult [data-common-node="e"] strong').textContent==='48'&&w.document.querySelector('#commonNuclearResult [data-common-node="t"] strong').textContent==='83','Live nuclear graph displays updated equipment counts');
+  assert(w.document.querySelector('#commonNuclearResult [data-common-edge="w-e"]').getAttribute('stroke-dasharray')==='4 3','Water path uses dashed fluid connections');
+  assert(w.document.querySelector('[data-common-pane="nuclear"] [data-common-edge="c-u"]'),'Kovarex graph shows catalyst recycle connection');
   set(w,'#commonSeed','40','input');
   assert(w.document.querySelector('#commonEnrichmentResult').textContent.includes('0'),'Kovarex seed inputs update immediately');
   click(w,'[data-common-tab="ratios"]');
   assert(!w.document.querySelector('[data-common-pane="ratios"]').hidden&&w.document.querySelector('[data-common-pane="nuclear"]').hidden,'Reference tabs switch without leaving Planner');
+  assert(w.document.querySelectorAll('[data-common-pane="ratios"] [data-common-flow]').length===8,'All eight common ratios render visual flowcharts');
+  assert(w.document.querySelector('[data-common-pane="ratios"] [data-common-edge="a-b"]').getAttribute('stroke-dasharray')==='4 3','Blue circuit acid connection renders as a dashed fluid path');
   click(w,'[data-common-plan="electronic-circuit"]');
   assert(w.NauvisRatioExplorer.currentResult().recipe==='electronic-circuit'||w.document.querySelector('#build [data-ratio-field="id"]').value==='electronic-circuit','Common ratio shortcut opens matching recipe');
   click(w,'[data-common-tab="profile"]');
@@ -397,6 +402,12 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   frame.style.width='375px';
   await new Promise(r=>w.requestAnimationFrame(()=>w.requestAnimationFrame(r)));
   assert(w.document.documentElement.scrollWidth-w.innerWidth<=3,'Open common ratios panel fits mobile');
+  click(w,'[data-common-tab="ratios"]');
+  await new Promise(r=>w.requestAnimationFrame(()=>w.requestAnimationFrame(r)));
+  assert(w.document.documentElement.scrollWidth-w.innerWidth<=3,'Common ratio graphs fit mobile without horizontal overflow');
+  click(w,'[data-common-tab="nuclear"]');
+  await new Promise(r=>w.requestAnimationFrame(()=>w.requestAnimationFrame(r)));
+  assert(w.document.documentElement.scrollWidth-w.innerWidth<=3,'Nuclear graphs fit mobile without horizontal overflow');
   await fetch('/__result',{method:'POST',body:JSON.stringify({ok:true,checks})});
  }catch(err){await fetch('/__result',{method:'POST',body:JSON.stringify({ok:false,error:err.stack||String(err),checks})})}
 })();
