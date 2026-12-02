@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {nuclear,enrichment,profile,BASE}=require('../common-ratios.js');
+const {nuclear,enrichment,profile,BASE,referenceGraph,nuclearGraph,kovarexGraph}=require('../common-ratios.js');
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`);
 test('adjacent nuclear reactor heat output and integer turbine sizing',()=>{
  for(const [count,mw,exchangers,turbines] of [[1,40,4,7],[2,160,16,28],[4,480,48,83],[6,800,80,138],[8,1120,112,193],[10,1440,144,248],[12,1760,176,303]]){
@@ -28,4 +28,28 @@ test('common reference cards explicitly distinguish machine and ingredient ratio
  assert.ok(BASE.find(r=>r[0]==='Green circuits'&&r[1]==='3 : 2'));
  assert.ok(BASE.find(r=>r[0]==='Blue circuits'&&r[3].includes('not a machine ratio')));
  assert.ok(BASE.find(r=>r[0]==='Advanced oil'&&r[1]==='20 : 5 : 17'));
+});
+
+test('every common ratio has a valid directed graph with unambiguous nodes',()=>{
+ for(const [name] of BASE){
+  const g=referenceGraph(name),ids=new Set(g.nodes.map(n=>n.id));
+  assert.equal(ids.size,g.nodes.length);
+  assert.ok(g.edges.length&&g.nodes.every(n=>n.c>=0&&n.c<g.cols&&n.r>=0&&n.r<g.rows));
+  assert.ok(g.edges.every(e=>ids.has(e.from)&&ids.has(e.to)));
+ }
+ const g=referenceGraph('Blue circuits');
+ assert.ok(g.kind.includes('not machine counts'));
+ assert.equal(g.nodes.find(n=>n.id==='g').value,20);
+ assert.ok(g.edges.find(e=>e.from==='a').fluid);
+ assert.equal(referenceGraph('Advanced oil').nodes.find(n=>n.id==='p').value,'23,400');
+});
+test('nuclear graph updates equipment counts and shows steam and water connections',()=>{
+ const g=nuclearGraph(nuclear(4));
+ assert.equal(g.nodes.find(n=>n.id==='r').value,4);
+ assert.equal(g.nodes.find(n=>n.id==='e').value,48);
+ assert.equal(g.nodes.find(n=>n.id==='t').value,83);
+ assert.deepEqual(g.edges.filter(e=>e.fluid).map(e=>e.from+'-'+e.to),['w-e','e-t']);
+ const k=kovarexGraph();
+ assert.ok(k.edges.find(e=>e.from==='c'&&e.to==='u'));
+ assert.equal(k.nodes.find(n=>n.id==='o').value,'+1');
 });
