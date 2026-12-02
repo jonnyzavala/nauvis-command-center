@@ -13,7 +13,8 @@ if(typeof module==='object'&&module.exports)module.exports={progress};
 if(typeof document==='undefined')return;
 const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString(undefined,{maximumFractionDigits:1});
 let mode='focus';
-try{mode=localStorage.getItem(MODE)==='full'?'full':'focus'}catch{}
+// A maintenance session is explicit and temporary; never restore it on startup.
+try{localStorage.setItem(MODE,'focus')}catch{}
 const fullOnly=new Set(['learn','setup','balance','logistics']);
 const journal=$('journalPanel'),anchor=document.createComment('Original activity journal location');journal?.before(anchor);
 let lastFocus='build',lastFull='balance';
@@ -63,5 +64,5 @@ root.NauvisFocus={setMode,beforeActivate,onActivate,refresh,getMode:()=>mode};
 const dock=$('commandDock');
 function pinDock(){const vv=root.visualViewport;if(!dock)return;const offset=vv&&vv.scale===1?Math.max(0,document.documentElement.clientHeight-vv.height-vv.offsetTop):0;dock.style.setProperty('--dock-viewport-offset',offset+'px')}
 root.visualViewport?.addEventListener('resize',pinDock,{passive:true});root.visualViewport?.addEventListener('scroll',pinDock,{passive:true});root.addEventListener('resize',pinDock,{passive:true});pinDock();
-applyMode(mode,mode==='focus'?'build':'balance');
+applyMode('focus','build');
 })(typeof window==='undefined'?globalThis:window);
