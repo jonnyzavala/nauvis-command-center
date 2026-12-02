@@ -17,7 +17,7 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   for(let i=0;i<60;i++){await new Promise(r=>setTimeout(r,25));const d=frame.contentDocument;if(d?.documentElement?.hasAttribute('data-intro-boot')&&d.querySelector('.shell')){sawCurtain=frame.contentWindow.getComputedStyle(d.querySelector('.shell')).visibility==='hidden';break}}
   let w=prep(await loading);
   assert(sawCurtain,'First paint hides app shell while intro script is still loading');
-  w=await load('&nauvis-update=1.1.29');
+  w=await load('&nauvis-update=1.1.30');
   assert(!w.NauvisIntro.active()&&!w.document.documentElement.hasAttribute('data-intro-boot'),'Update navigation skips intro and leaves no curtain');prep(w);
   w=await load('&recover=1');
   assert(!w.NauvisIntro.active()&&!w.document.documentElement.hasAttribute('data-intro-boot'),'Recovery navigation skips intro and leaves no curtain');prep(w);
@@ -135,10 +135,11 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   w.NauvisLocal.apply(JSON.parse(initial));w.activateWorkspace('build');
   click(w,'[data-focus-view="log"]');
   assert(w.document.querySelector('#focusLogHost #journalPanel')&&w.document.querySelectorAll('#journalPanel').length===1,'Log uses original journal, not a copy');
-  click(w,'#sensoryLaunch');w.document.querySelector('#focusModeToggle').closest('details').open=true;click(w,'#focusModeToggle');
-  assert(w.NauvisFocus.getMode()==='full'&&w.document.querySelector('#factory #journalPanel')&&!w.document.querySelector('#sensoryDialog').open,'Maintenance switch restores original journal position and closes settings');
-  click(w,'#sensoryLaunch');w.document.querySelector('#focusModeToggle').closest('details').open=true;click(w,'#focusModeToggle');
-  assert(w.NauvisFocus.getMode()==='focus'&&JSON.stringify(snap(w))===initial,'Mode switches do not modify factory data');
+  click(w,'#sensoryLaunch');w.document.querySelector('#maintenanceLaunch').closest('details').open=true;click(w,'#maintenanceLaunch');
+  assert(w.NauvisFocus.getMode()==='focus'&&w.document.querySelector('#setup.active .maintenance-nav')&&w.document.querySelector('#focusLogHost #journalPanel')&&!w.document.querySelector('#sensoryDialog').open,'Maintenance opens explicitly without changing the permanent shell or moving the journal');
+  assert(w.document.querySelectorAll('.nav button').length===3&&!w.document.querySelector('#focusModeToggle'),'No full-mode navigation is created even in maintenance');
+  click(w,'[data-focus-view="log"]');
+  assert(JSON.stringify(snap(w))===initial,'Maintenance navigation does not modify factory data');
   const beforeSensory=JSON.stringify(snap(w));
   click(w,'#sensoryLaunch');
   assert(w.document.querySelector('#introEnabled')&&w.document.querySelector('#previewIntro'),'Startup controls are available');
@@ -200,7 +201,7 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   assert(snap(w).setup.logisticsDrafts.length===1,'Draft survives browser reload');
   w.NauvisFocus.setMode('focus');
   w.activateWorkspace('logistics');
-  assert(w.document.body.dataset.workspace==='logistics'&&w.NauvisFocus.getMode()==='full'&&!w.document.querySelector('#plannerNetwork'),'Network stays in Full mode only');
+  assert(w.document.body.dataset.workspace==='logistics'&&w.NauvisFocus.getMode()==='focus'&&w.document.querySelector('#logistics.active .maintenance-nav')&&!w.document.querySelector('#plannerNetwork'),'Saved network remains accessible only as explicit maintenance');
   click(w,'[data-log-mode="drafts"]');
   click(w,'[data-log-draft-open]');
   assert(w.document.querySelectorAll('[data-proposal-field]').length>0,'Saved draft restores editable route plan');
@@ -293,7 +294,7 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
    assert(sync.width<=149&&sync.height<=32&&sound.width>=44,'Compact header retains usable lower buttons at '+width+'px');
   }
   frame.style.width=originalWidth;await new Promise(r=>setTimeout(r,80));
-  assert(w.document.querySelector('#sensoryDialog #focusModeToggle'),'Legacy mode switch is available in settings');
+  assert(!w.document.querySelector('#focusModeToggle')&&w.document.querySelector('#maintenanceLaunch'),'Legacy full-mode switch retired; maintenance available explicitly');
   const goalNode=w.document.querySelector('#build .ratio-flow-final');
   assert(!!goalNode,'Planner goal block exists');
   const selected=w.document.querySelector('#build [data-flow-node][aria-pressed="true"]');if(selected)selected.click();
@@ -408,6 +409,31 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   click(w,'[data-common-tab="nuclear"]');
   await new Promise(r=>w.requestAnimationFrame(()=>w.requestAnimationFrame(r)));
   assert(w.document.documentElement.scrollWidth-w.innerWidth<=3,'Nuclear graphs fit mobile without horizontal overflow');
+  w.activateWorkspace('build');
+  const plannerBefore=JSON.stringify(snap(w));
+  w.NauvisRatioExplorer.setGoal({id:'electronic-circuit',rate:300,machine:1.25,moduleType:'speed1',moduleCount:4,moduleType2:'none',moduleCount2:0,machineQuality:'normal',beaconSpeed:60});
+  const upgrade=w.document.querySelector('#build [data-upgrade-panel]');upgrade.open=true;
+  set(w,'#build [data-upgrade-count]','20');
+  const bars=[...w.document.querySelectorAll('#build .ratio-upgrade-track')];
+  assert(bars.length===4&&bars.map(b=>Number(b.getAttribute('aria-valuenow'))).join(',')==='1800,3000,5400,7200','Upgrade comparison uses identical machine counts and actual module effects');
+  assert(bars.at(-1).querySelector('span').style.width==='100%','Fastest capacity fills the comparison bar');
+  const picker=w.document.querySelector('#build .ratio-recipe-search');picker.open=true;
+  click(w,'#build [data-recipe-favorite]');
+  assert(w.document.querySelector('#build .recipe-picker-group').textContent.includes('FAVORITES'),'Pin selected recipe to favorites');
+  set(w,'#build [data-ratio-search]','blue circuit','input');
+  assert(w.document.querySelector('#build [data-recipe-pick="processing-unit"]'),'Nickname search finds blue circuits');
+  set(w,'#build [data-recipe-category]','Military & equipment');
+  assert(!w.document.querySelector('#build [data-recipe-pick="processing-unit"]'),'Category filter limits search results');
+  set(w,'#build [data-recipe-category]','all');
+  click(w,'#build [data-recipe-pick="processing-unit"]');
+  w.document.querySelector('#build .ratio-recipe-search').open=true;
+  assert(w.document.querySelector('#build [data-recipe-pick="processing-unit"]')&&w.document.querySelector('#build [data-recipe-results]').textContent.includes('RECENT'),'Selected recipe is added to recent items');
+  assert(JSON.stringify(snap(w))===plannerBefore,'Recipe browsing and comparison do not mutate factory records');
+  w.localStorage.setItem('nauvis-focus-mode-v1','full');
+  w=prep(await load());
+  assert(w.NauvisFocus.getMode()==='focus'&&w.document.querySelector('#build.active')&&w.document.querySelectorAll('.nav button').length===3&&!w.localStorage.getItem('nauvis-focus-mode-v1'),'Old full-mode preference cannot restore legacy navigation on reload');
+  w.document.querySelector('#build .ratio-recipe-search').open=true;
+  assert(w.document.querySelector('#build [data-recipe-results]').textContent.includes('FAVORITES'),'Pinned recipes survive reload');
   await fetch('/__result',{method:'POST',body:JSON.stringify({ok:true,checks})});
  }catch(err){await fetch('/__result',{method:'POST',body:JSON.stringify({ok:false,error:err.stack||String(err),checks})})}
 })();
