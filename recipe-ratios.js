@@ -359,7 +359,17 @@ function renderCard(card){
 function renderAll(){cards.forEach(renderCard)}
 cards.forEach(card=>card.addEventListener('toggle',()=>{if(card.open)renderCard(card)}));
 function currentResult(){return analyzeRecipeRatios(recipes,state,contexts)}
-root.NauvisRatioExplorer={refresh:renderAll,currentResult,setGoal(goal){
+root.NauvisRatioExplorer={refresh:renderAll,currentResult,applyProfile(profile){
+  const keys=['machine','belt','moduleType','moduleCount','moduleType2','moduleCount2','machineQuality','beaconSpeed'];
+  const next={...state};
+  for(const key of keys)if(profile[key]!==undefined)next[key]=profile[key];
+  // Validate against the existing production model before touching persisted data.
+  analyzeRecipeRatios(recipes,next,contexts);
+  for(const key of keys){state[key]=next[key];guide[key]=next[key]}
+  state.preset=root.NauvisPresets?.modeFor(state.rate,recommendation())||'custom';
+  save();
+  renderAll();
+ },setGoal(goal){
   if(!goal||!recipes[goal.id])return;
   for(const key of ['id','rate','machine','source','belt','moduleType','moduleCount','moduleType2','moduleCount2','machineQuality','beaconSpeed'])
    if(goal[key]!==undefined)state[key]=goal[key];
