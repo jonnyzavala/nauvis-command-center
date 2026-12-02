@@ -59,12 +59,9 @@ const recipes=()=>Object.entries(R).filter(([,r])=>['asm','chem'].includes(r[3])
 const seenKey='nauvis-guided-start-seen-v1';
 let baseline=null,config=null,step=0,tourOnly=false,notice='',tourIndex=0;
 const tours=[
- ['setup','Inventory','Record only equipment you have physically built. Smelting, oil, production arrays, belts and infrastructure live here. Use Quick Change for fast additions.'],
- ['balance','Balance Analysis','Compare rated production with demand. Transport-constrained capacity is separate; unknown inputs are not proof of supply.'],
- ['logistics','Logistics','Connect recorded production arrays and inspect belt capacity. Save hypothetical layouts as drafts without reserving actual supply.'],
- ['build','Blueprint Designer','Pick a recipe and output target. Reverse-plan required machines, ingredients and belt lanes.'],
- ['factory','Construction Queue','Queue a calculated plan when ready. Mark machines built only after placing them in Factorio. This updates Inventory exactly once.'],
- ['learn','Quick Guide','Find reference explanations and workflow help. Return to Inventory tools to replay this tour.']
+ ['build','Planner','Pick a recipe and output target. Inspect production flow, ratios and upgrades.'],
+ ['factory','Construction','Queue a calculated plan. Mark machines built only after placing them in Factorio.'],
+ ['log','Log','Record notes and review the activity journal.']
 ];
 function remember(){try{localStorage.setItem(seenKey,'1')}catch{}}
 function defaults(s){return {mode:'',belt:s.guide.belt||900,furnace:s.setup.smelt?.furnaceSpeed||2,machine:[.75,1.25].includes(s.guide.machine)?s.guide.machine:.75,goal:'',rate:30,source:'bus',smelt:{},oil:{},lines:[]}}
