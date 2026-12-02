@@ -12,37 +12,28 @@ function progress(projects,logisticsFor=p=>p.logisticsTasks||[]){
 if(typeof module==='object'&&module.exports)module.exports={progress};
 if(typeof document==='undefined')return;
 const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString(undefined,{maximumFractionDigits:1});
-let mode='focus';
-try{mode=localStorage.getItem(MODE)==='full'?'full':'focus'}catch{}
-const fullOnly=new Set(['learn','setup','balance','logistics']);
-const journal=$('journalPanel'),anchor=document.createComment('Original activity journal location');journal?.before(anchor);
-let lastFocus='build',lastFull='balance';
-function applyMode(next,view){
- mode=next==='full'?'full':'focus';document.body.dataset.appMode=mode;
- try{localStorage.setItem(MODE,mode)}catch{}
- if(journal){if(mode==='focus'){$('focusLogHost').append(journal);journal.open=true}else{anchor.after(journal)}}
- $('focusModeToggle').textContent=mode==='focus'?'Full mode':'Focus mode';
- $('focusModeToggle').setAttribute('aria-label',mode==='focus'?'Switch to Full Command Center':'Switch to Focus Mode');
- $('focusModeToggle').setAttribute('aria-pressed',String(mode==='focus'));
- $('focusModeToggle').title=mode==='focus'?'Full Command Center':'Focus Mode';
- if(view)root.activateWorkspace(view,true);
-}
-function setMode(next){
- if(next===mode)return;
- const v=document.body.dataset.workspace;
- if(mode==='focus')lastFocus=['build','factory','log'].includes(v)?v:'build';else lastFull=fullOnly.has(v)||v==='logistics'?v:'balance';
- applyMode(next,next==='focus'?lastFocus:lastFull);
-}
+// Focus is permanent. The legacy mode preference is intentionally ignored.
+const mainViews=new Set(['build','factory','log']),maintenanceViews=new Set(['setup','balance','logistics','learn']);
+const journal=$('journalPanel');
+document.body.dataset.appMode='focus';
+try{localStorage.removeItem(MODE)}catch{}
+if(journal){$('focusLogHost').append(journal);journal.open=true}
+function setMode(){if(!mainViews.has(document.body.dataset.workspace))root.activateWorkspace('build',true)}
 function beforeActivate(view){
- if(mode==='focus'&&fullOnly.has(view)){lastFocus=document.body.dataset.workspace||'build';applyMode('full')}
- if(mode==='full'&&view==='log')applyMode('focus');
+ if(maintenanceViews.has(view)){
+  const host=$(view);
+  if(host&&!host.querySelector(':scope > .maintenance-nav')){
+   const nav=document.createElement('div');nav.className='maintenance-nav';nav.setAttribute('aria-label','Optional factory maintenance');
+   nav.innerHTML='<strong>Factory maintenance</strong><button type="button" data-focus-jump="build">Return to Planner</button><div><button type="button" data-focus-jump="setup">Inventory &amp; backups</button><button type="button" data-focus-jump="balance">Balance</button><button type="button" data-focus-jump="logistics">Saved networks</button></div>';
+   host.prepend(nav);
+  }
+ }
 }
 function onActivate(view){
  for(const b of document.querySelectorAll('[data-focus-view]')){
-  const on=b.dataset.focusView===(view==='logistics'&&mode==='focus'?'build':view);b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+  const on=b.dataset.focusView===view;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
  }
- if(mode==='focus'&&['build','factory','log'].includes(view))lastFocus=view;
- if(mode==='full'&&(fullOnly.has(view)||view==='logistics'))lastFull=view;
+ document.body.dataset.maintenance=String(maintenanceViews.has(view));
  refresh();
 }
 function refresh(){
@@ -54,14 +45,14 @@ function refresh(){
  if($('focusLogStats'))$('focusLogStats').innerHTML='<div><small>JOURNAL ENTRIES</small><strong>'+fmt((snap.plan.journal||[]).length)+'</strong></div><div><small>PROJECTS COMPLETE</small><strong>'+p.complete+' / '+p.active+'</strong></div>';
  if($('focusSessionNote'))$('focusSessionNote').textContent=last?last.title+' · '+last.detail:'No session notes yet. Save a short note when you finish playing.';
 }
-$('focusModeToggle')?.addEventListener('click',()=>{const dialog=$('sensoryDialog');if(dialog?.open)dialog.close();setMode(mode==='focus'?'full':'focus')});
+$('maintenanceLaunch')?.addEventListener('click',()=>{const dialog=$('sensoryDialog');if(dialog?.open)dialog.close();root.activateWorkspace('setup',true)});
 document.querySelectorAll('[data-focus-view]').forEach(b=>b.addEventListener('click',()=>root.activateWorkspace(b.dataset.focusView,true)));
 document.addEventListener('click',e=>{const b=e.target.closest('[data-focus-jump]');if(b)root.activateWorkspace(b.dataset.focusJump,true)});
 $('logisticsPreviewCurrent')?.addEventListener('click',()=>{const result=root.NauvisRatioExplorer?.currentResult?.();if(result?.rate>0)root.NauvisLogistics?.previewBlueprint?.(result);else root.alert('Choose a positive production target in Planner first.')});
-root.NauvisFocus={setMode,beforeActivate,onActivate,refresh,getMode:()=>mode};
+root.NauvisFocus={setMode,beforeActivate,onActivate,refresh,getMode:()=> 'focus'};
 // Safari may expose a visual viewport smaller than the fixed layout viewport.
 const dock=$('commandDock');
 function pinDock(){const vv=root.visualViewport;if(!dock)return;const offset=vv&&vv.scale===1?Math.max(0,document.documentElement.clientHeight-vv.height-vv.offsetTop):0;dock.style.setProperty('--dock-viewport-offset',offset+'px')}
 root.visualViewport?.addEventListener('resize',pinDock,{passive:true});root.visualViewport?.addEventListener('scroll',pinDock,{passive:true});root.addEventListener('resize',pinDock,{passive:true});pinDock();
-applyMode(mode,mode==='focus'?'build':'balance');
+root.activateWorkspace('build');
 })(typeof window==='undefined'?globalThis:window);
