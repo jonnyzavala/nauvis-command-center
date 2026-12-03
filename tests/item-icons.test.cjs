@@ -93,11 +93,11 @@ test('Factory, Balance and recipe picker show text alongside decorative icons',(
  assert.match(html,/id="setupMachineRows"/);
 });
 
-test('six modes share a warm-to-purple-to-blue spectrum and teal Construction mode',()=>{
+test('primary tabs preserve the established workspace palette',()=>{
  const uiCSS=read('workspace-v025.css');
  const nav=html.match(/<nav class="nav"[\s\S]*?<\/nav>/)?.[0]||'';
- assert.deepEqual([...nav.matchAll(/<button data-view="([^"]+)"/g)].map(x=>x[1]),
-  ['learn','setup','build']);
+ assert.deepEqual([...nav.matchAll(/data-focus-view="([^"]+)"/g)].map(x=>x[1]),
+  ['build','factory','log']);
  const expected=[
   ['guide','#eec277','learn'],['factory','#efa08e','setup'],
   ['balance','#e5a1cf','balance'],['logistics','#b6a6f1','logistics'],['planner','#65b5ff','build'],
@@ -140,7 +140,8 @@ test('first render loads icon system before inline rendering and caches both fil
  assert.match(sw,/nauvis-shell-v10131/);
  assert.match(sw,/'\.\/item-icons\.js','\.\/item-icons\.css'/);
  assert.match(html,/Nauvis Command Center v1\.1\.31/);
- assert.equal((html.match(/<button data-view=/g)||[]).length,3);
+ assert.equal((html.match(/<button data-view=/g)||[]).length,0);
+ assert.equal((html.match(/<button[^>]*data-focus-view="(?:build|factory|log)"/g)||[]).length,3);
 });
 
 test('every modeled item has an explicit visual identity with no duplicate artwork',()=>{
