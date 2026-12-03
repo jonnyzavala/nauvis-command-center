@@ -63,9 +63,9 @@ test('search and preset controls preserve visual flow and detailed table toggles
  assert.match(ratio,/NauvisRatioFlow\?\.mount/);
  assert.match(html,/function scaleChoices\(\)\{const x=window\.NauvisPresets\?\.recommendation/);
 });
-test('three top-level tabs retain their distinct dual-mode destinations',()=>{
+test('three top-level tabs retain distinct primary destinations',()=>{
  const nav=html.match(/<nav class="nav"[\s\S]*?<\/nav>/)?.[0]||'';
- assert.deepEqual([...nav.matchAll(/<button data-view="([^"]+)"/g)].map(x=>x[1]),['learn','setup','build']);
+ assert.deepEqual([...nav.matchAll(/data-focus-view="([^"]+)"/g)].map(x=>x[1]),['build','factory','log']);
  assert.match(ui,/data-factory-target="setup"/);
  assert.match(ui,/data-factory-target="balance"/);
  assert.match(ui,/data-plan-target="build"/);
