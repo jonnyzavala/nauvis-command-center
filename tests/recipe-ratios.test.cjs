@@ -108,7 +108,8 @@ test('invalid IDs, unsupported machines, and unreasonable input fail validation'
 test('recipe ratio panels exist on existing workspaces without a sixth tab',()=>{
  for(const page of ['build','setup','balance'])assert.match(html,new RegExp('data-ratio-explorer="'+page+'"'));
  assert.equal((html.match(/<details[^>]*data-ratio-explorer="/g)||[]).length,3);
- assert.equal((html.match(/<button data-view=/g)||[]).length,3);
+ assert.equal((html.match(/<button data-view=/g)||[]).length,0);
+ assert.equal((html.match(/<button[^>]*data-focus-view="(?:build|factory|log)"/g)||[]).length,3);
  assert.match(html,/href="\.\/recipe-ratios\.css\?v=1\.1\.31"/);
  assert.match(html,/src="\.\/recipe-ratios\.js\?v=1\.1\.31" defer/);
 });
