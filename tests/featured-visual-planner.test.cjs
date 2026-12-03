@@ -9,7 +9,7 @@ const base=path.join(__dirname,'..');
 const read=file=>fs.readFileSync(path.join(base,file),'utf8');
 const html=read('index.html'),ratios=read('recipe-ratios.js'),flow=read('ratio-flow.js'),
       css=read('ratio-flow.css'),worker=read('service-worker.js');
-const start=html.indexOf('<section class="view" id="build">');
+const start=html.indexOf('<section class="view active" id="build">');
 const end=html.indexOf('<section class="view active" id="balance">',start);
 const build=html.slice(start,end);
 
