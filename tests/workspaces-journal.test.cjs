@@ -13,28 +13,26 @@ const html=read('index.html'),ui=read('workspace-ui.js'),style=read('workspace-v
 const {normalizeJournal,groupedMachines,summarizeSetupDelta,MAX_ENTRIES}=require('../journal.js');
 const empty=()=>({smelt:{ironFurnaces:0},oil:{refineries:0},machines:[],feeds:[]});
 
-test('three tabs share Inventory/Analysis and Designer/Construction modes',()=>{
+test('primary navigation is project-centric; legacy routes do not create another mode',()=>{
  const nav=html.match(/<nav class="nav"[\s\S]*?<\/nav>/)?.[0]||'';
- assert.deepEqual([...nav.matchAll(/<button data-view="([^"]+)"/g)].map(m=>m[1]),['learn','setup','build']);
- assert.match(nav,/>Plan &amp; Build<\/button>/);
- assert.doesNotMatch(nav,/data-view="factory"/);
- assert.match(html,/b\.dataset\.view===\(view==='factory'\?'build':\(view==='balance'\|\|view==='logistics'\)\?'setup':view\)/);
- assert.match(ui,/data-factory-target="balance"/);
- assert.match(ui,/data-plan-target="build"/);
- assert.match(ui,/data-plan-target="factory"/);
- assert.match(ui,/aria-pressed/);
- assert.match(style,/body\[data-workspace="build"\]/);
- assert.match(style,/body\[data-workspace="factory"\]/);
- assert.match(style,/--nauvis-planner:#65b5ff/);
- assert.match(style,/--nauvis-projects:#6ce0d1/);
+ assert.deepEqual([...nav.matchAll(/data-focus-view="([^"]+)"/g)].map(m=>m[1]),['build','factory','log']);
+ assert.doesNotMatch(nav,/data-view=/);
+ assert.match(html,/id="maintenanceLaunch"/);
+ assert.match(html,/id="maintenanceDialog"/);
+ const focus=read('focus-mode.js');
+ assert.match(focus,/localStorage\.removeItem\(MODE\)/);
+ assert.match(focus,/getMode:\(\)=> 'focus'/);
+ assert.doesNotMatch(focus,/applyMode\(|lastFull/);
 });
 test('both designer and teal Construction retain original functional elements',()=>{
- const designer=html.slice(html.indexOf('<section class="view active" id="build">'),html.indexOf('<section class="view" id="balance">'));
- const queue=html.slice(html.indexOf('<section class="view" id="factory">'),html.indexOf('<section class="view" id="learn">'));
+ const designer=html.slice(html.indexOf('<section class="view active" id="build">'),html.indexOf('<section class="view" id="factory">'));
+ const queue=html.slice(html.indexOf('<section class="view" id="factory">'),html.indexOf('<section class="view" id="log">'));
  for(const id of ['buildClassic','goalGrid','allRecipes','scaleOptions','machineList','machineWhy'])assert.ok(designer.includes('id="'+id+'"'));
  assert.match(designer,/data-ratio-explorer="build" open/);
- for(const id of ['projectsOverview','projectsList','legacyDistrict','districtMetrics','districtChecklist','projectsArchivedWrapper','journalPanel','journalNoteForm'])assert.ok(queue.includes('id="'+id+'"'));
- assert.ok(queue.indexOf('id="projectsList"')<queue.indexOf('id="legacyDistrict"'));
+ for(const id of ['projectsOverview','projectsList','projectsArchivedWrapper','journalPanel','journalNoteForm'])assert.ok(queue.includes('id="'+id+'"'));
+ const maintenance=html.slice(html.indexOf('<dialog id="maintenanceDialog"'),html.indexOf('<dialog id="sensoryDialog"'));
+ for(const id of ['legacyDistrict','districtMetrics','districtChecklist'])assert.ok(maintenance.includes('id="'+id+'"')&&!queue.includes('id="'+id+'"'));
+ assert.ok(queue.includes('id="projectsList"'));
 });
 test('all four workspaces have overview stats and section jump links',()=>{
  const ids=['learn','setup','balance','build','factory'];
@@ -135,14 +133,14 @@ test('manual field notes cannot implicitly alter Factory counts',()=>{
  assert.doesNotMatch(journal,/setup\.machines\.push\(/);
 });
 test('new module assets and theme survive offline on iPhone',()=>{
- assert.match(sw,/nauvis-shell-v10130/);
+ assert.match(sw,/nauvis-shell-v10131/);
  for(const file of ['journal.js','workspace-ui.js','workspace-v025.css'])assert.ok(sw.includes("'./"+file+"'"),file);
- assert.match(html,/src="\.\/journal\.js\?v=1\.1\.30"/);
- assert.match(html,/src="\.\/workspace-ui\.js\?v=1\.1\.30"/);
- assert.match(html,/href="\.\/workspace-v025\.css\?v=1\.1\.30"/);
+ assert.match(html,/src="\.\/journal\.js\?v=1\.1\.31"/);
+ assert.match(html,/src="\.\/workspace-ui\.js\?v=1\.1\.31"/);
+ assert.match(html,/href="\.\/workspace-v025\.css\?v=1\.1\.31"/);
  assert.match(style,/@media\(max-width:760px\)/);
  assert.match(style,/@media\(max-width:430px\)/);
- assert.match(html,/Nauvis Command Center v1\.1\.30/);
+ assert.match(html,/Nauvis Command Center v1\.1\.31/);
 });
 
 test('six-mode spectrum retains blue and teal anchors and a continuous stable rail',()=>{
