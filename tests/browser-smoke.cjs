@@ -352,13 +352,13 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   await new Promise(r=>setTimeout(r,30));
   assert(w.document.querySelector('#setup .factory-milestones').textContent.includes('Factory online'),'Inventory milestone reacts to initial production line');
   assert(w.document.querySelector('#balance .factory-milestones'),'Balance has contextual progress card');
-  click(w,'#factoryOnboardingLaunch');
+  w.activateWorkspace('setup');click(w,'#factoryOnboardingLaunch');
   assert(!w.document.querySelector('#factoryOnboardingDialog').open&&w.NauvisCoach.state().menu,'Existing factory opens nonblocking walkthrough menu');
   assert(w.document.querySelector('#helpWalkthroughContent #nauvisCoach'),'Existing factory walkthrough launcher uses unified help');
   click(w,'#helpTipsTab');
   assert(!w.document.querySelector('#helpTipsContent').hidden&&w.document.querySelector('#helpWalkthroughContent').hidden,'Contextual tips remain available in same panel');
   click(w,'#helpWalkthroughTab');
-  assert(w.document.querySelector('#helpWalkthroughContent #nauvisCoach [data-coach-lesson="setup"]').classList.contains('coach-current'),'Current workspace lesson listed first');
+  assert(!w.document.querySelector('#helpWalkthroughContent #nauvisCoach [data-coach-lesson="setup"]'),'Retired maintenance walkthrough is not advertised');
   click(w,'#nauvisCoach [data-coach-lesson="build"]');
   await new Promise(r=>setTimeout(r,100));
   assert(w.document.querySelector('#build.active')&&w.document.querySelector('#build .ratio-picker.nauvis-coach-target'),'Blueprint walkthrough highlights actual recipe picker');
