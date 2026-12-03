@@ -29,7 +29,7 @@ test('three tabs share Inventory/Analysis and Designer/Construction modes',()=>{
  assert.match(style,/--nauvis-projects:#6ce0d1/);
 });
 test('both designer and teal Construction retain original functional elements',()=>{
- const designer=html.slice(html.indexOf('<section class="view active" id="build">'),html.indexOf('<section class="view active" id="balance">'));
+ const designer=html.slice(html.indexOf('<section class="view active" id="build">'),html.indexOf('<section class="view" id="balance">'));
  const queue=html.slice(html.indexOf('<section class="view" id="factory">'),html.indexOf('<section class="view" id="learn">'));
  for(const id of ['buildClassic','goalGrid','allRecipes','scaleOptions','machineList','machineWhy'])assert.ok(designer.includes('id="'+id+'"'));
  assert.match(designer,/data-ratio-explorer="build" open/);
