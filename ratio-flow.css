@@ -329,3 +329,24 @@ body[data-sensory-motion="off"] .ratio-flow-auto .ratio-flow-final::before{anima
 .construction-flow .flow-logistics-reference .flow-resource-main small{font-size:10px;line-height:1.25}
 .construction-flow .flow-reference-count{margin-left:auto;color:#c1d6e6;font-size:10px;white-space:nowrap;font-weight:650}
 .construction-flow .flow-reference-group .flow-capacity-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:4px}
+
+/* Compact recipe navigation and rated-throughput comparison. */
+.ratio-recipe-field .ratio-search-fields{max-height:55dvh;overflow:auto;overscroll-behavior:contain}
+.ratio-recipe-field .recipe-result-grid{max-height:none;overflow:visible}
+.ratio-recipe-field .recipe-result-grid button{min-height:38px;padding:4px 6px;line-height:1.2;overflow-wrap:anywhere}
+.ratio-recipe-field .recipe-result-grid button[aria-pressed=true]{border-color:#79b5f6;background:#284c68}
+.ratio-recipe-field [data-recipe-filter]{width:100%;min-height:32px;font-size:12px}
+.ratio-recipe-field [data-recipe-show-all]{border:1px solid #527c9d;background:#203e57;color:#cee7ff;border-radius:7px;padding:8px;width:100%;font-weight:750;font-size:12px}
+.ratio-upgrade-comparison{margin:9px 0;border:1px solid #456579;border-radius:10px;background:#172c3d;padding:9px}
+.ratio-upgrade-comparison>summary{display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap;cursor:pointer;font-size:13px;font-weight:750;color:#d9eafa}
+.ratio-upgrade-comparison>summary small{font-size:10px;font-weight:500;color:#b9ccda}
+.upgrade-comparison-body{display:grid;gap:10px;padding:10px 0 0}
+.upgrade-comparison-body>label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:#c7dce9}
+.upgrade-comparison-body input{width:85px;max-width:40%;padding:7px;min-height:32px;background:#102334;color:#dcecff;border:1px solid #52758f;border-radius:7px;font-size:14px}
+[data-compare-bars]{display:grid;gap:10px}
+.upgrade-comparison-row{display:grid;gap:4px}
+.upgrade-comparison-row>div:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:6px;color:#cbdce8;font-size:11px}
+.upgrade-comparison-row b{color:#e9f5ff;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.upgrade-comparison-row small{font-size:10px;color:#a9c0d1}
+.upgrade-comparison-track{height:9px;background:#30495d;border-radius:6px;overflow:hidden}
+.upgrade-comparison-track>span{display:block;height:100%;border-radius:inherit;background:var(--upgrade-color)}

@@ -29,7 +29,7 @@ test('three tabs share Inventory/Analysis and Designer/Construction modes',()=>{
  assert.match(style,/--nauvis-projects:#6ce0d1/);
 });
 test('both designer and teal Construction retain original functional elements',()=>{
- const designer=html.slice(html.indexOf('<section class="view" id="build">'),html.indexOf('<section class="view active" id="balance">'));
+ const designer=html.slice(html.indexOf('<section class="view active" id="build">'),html.indexOf('<section class="view" id="balance">'));
  const queue=html.slice(html.indexOf('<section class="view" id="factory">'),html.indexOf('<section class="view" id="learn">'));
  for(const id of ['buildClassic','goalGrid','allRecipes','scaleOptions','machineList','machineWhy'])assert.ok(designer.includes('id="'+id+'"'));
  assert.match(designer,/data-ratio-explorer="build" open/);
@@ -135,14 +135,14 @@ test('manual field notes cannot implicitly alter Factory counts',()=>{
  assert.doesNotMatch(journal,/setup\.machines\.push\(/);
 });
 test('new module assets and theme survive offline on iPhone',()=>{
- assert.match(sw,/nauvis-shell-v10129/);
+ assert.match(sw,/nauvis-shell-v10130/);
  for(const file of ['journal.js','workspace-ui.js','workspace-v025.css'])assert.ok(sw.includes("'./"+file+"'"),file);
- assert.match(html,/src="\.\/journal\.js\?v=1\.1\.29"/);
- assert.match(html,/src="\.\/workspace-ui\.js\?v=1\.1\.29"/);
- assert.match(html,/href="\.\/workspace-v025\.css\?v=1\.1\.29"/);
+ assert.match(html,/src="\.\/journal\.js\?v=1\.1\.30"/);
+ assert.match(html,/src="\.\/workspace-ui\.js\?v=1\.1\.30"/);
+ assert.match(html,/href="\.\/workspace-v025\.css\?v=1\.1\.30"/);
  assert.match(style,/@media\(max-width:760px\)/);
  assert.match(style,/@media\(max-width:430px\)/);
- assert.match(html,/Nauvis Command Center v1\.1\.29/);
+ assert.match(html,/Nauvis Command Center v1\.1\.30/);
 });
 
 test('six-mode spectrum retains blue and teal anchors and a continuous stable rail',()=>{

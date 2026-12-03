@@ -109,8 +109,8 @@ test('recipe ratio panels exist on existing workspaces without a sixth tab',()=>
  for(const page of ['build','setup','balance'])assert.match(html,new RegExp('data-ratio-explorer="'+page+'"'));
  assert.equal((html.match(/<details[^>]*data-ratio-explorer="/g)||[]).length,3);
  assert.equal((html.match(/<button data-view=/g)||[]).length,3);
- assert.match(html,/href="\.\/recipe-ratios\.css\?v=1\.1\.29"/);
- assert.match(html,/src="\.\/recipe-ratios\.js\?v=1\.1\.29" defer/);
+ assert.match(html,/href="\.\/recipe-ratios\.css\?v=1\.1\.30"/);
+ assert.match(html,/src="\.\/recipe-ratios\.js\?v=1\.1\.30" defer/);
 });
 test('send is an explicit hypothetical Build Next update, never a machine inventory write',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','recipe-ratios.js'),'utf8');
@@ -147,4 +147,17 @@ test('incremental plan deducts available supply once across shared dependencies,
  const all=incrementalPlan(full,{b:1000,c:1000,d:1000});
  assert.deepEqual(all.entries.map(x=>x.key),['a']);assert.equal(all.external.length,0);
  assert.equal(all.reused.length,2);
+});
+
+test('upgrade comparison uses equal machine counts and real module / beacon math',()=>{
+ const {upgradeComparison,recipeMatches}=require('../recipe-ratios.js');
+ const recipe=['Electronic circuit',.5,1,'asm',{'iron-plate':1,'copper-cable':3}];
+ const rows=upgradeComparison('electronic-circuit',recipe,{machine:1.25,moduleType:'speed2',moduleCount:4,beaconSpeed:60*Math.sqrt(2)},20);
+ assert.deepEqual(rows.slice(0,3).map(r=>Math.round(r.output)),[1800,3000,5400]);
+ assert.ok(Math.abs(rows[3].output-3000*(1+1.2+.6*Math.sqrt(2)))<1e-8);
+ assert.equal(rows[0].ratio,1);
+ assert.equal(rows[3].inputs['iron-plate'],rows[3].output);
+ assert.deepEqual(upgradeComparison('iron-plate',['Iron plate',3.2,1,'furnace',{}],{},20),[]);
+ assert.throws(()=>upgradeComparison('electronic-circuit',recipe,{},0));
+ assert.deepEqual(recipeMatches(['electronic-circuit'],{'electronic-circuit':recipe},'all','green circuits'),['electronic-circuit']);
 });
