@@ -10,13 +10,17 @@ const read=file=>fs.readFileSync(path.join(base,file),'utf8');
 const html=read('index.html'),ratios=read('recipe-ratios.js'),flow=read('ratio-flow.js'),
       css=read('ratio-flow.css'),worker=read('service-worker.js');
 const start=html.indexOf('<section class="view active" id="build">');
-const end=html.indexOf('<section class="view" id="balance">',start);
+const end=html.indexOf('<section class="view" id="factory">',start);
 const build=html.slice(start,end);
 
-test('the unified fourth tab opens blueprint designer',()=>{
- assert.equal((html.match(/<button data-view=/g)||[]).length,3,'Exactly three navigation destinations');
- assert.match(html,/<button data-view="build"[^>]*>[\s\S]*?Plan &amp; Build<\/button>/);
- assert.match(html,/build:'Plan & Build · Designer'/);
+test('the primary navigation contains exactly Planner, Construction and Log',()=>{
+ const nav=html.match(/<nav class="nav"[\s\S]*?<\/nav>/)[0];
+ assert.deepEqual([...nav.matchAll(/data-focus-view="([^"]+)"/g)].map(m=>m[1]),['build','factory','log']);
+ assert.doesNotMatch(nav,/data-view=|full-nav-button/);
+ assert.doesNotMatch(html,/id="focusModeToggle"/);
+ const main=html.slice(html.indexOf('<main>'),html.indexOf('</main>'));
+ assert.deepEqual([...main.matchAll(/<section class="view(?: active)?" id="([^"]+)"/g)].map(m=>m[1]),['build','factory','log']);
+ assert.match(html,/<dialog id="maintenanceDialog"/);
 });
 test('visual production chain is open by default and appears immediately below hero',()=>{
  assert.match(build,/<h1>Visual production planner<\/h1>/);
@@ -25,16 +29,16 @@ test('visual production chain is open by default and appears immediately below h
  assert.ok(ratio>0&&old>ratio,'Visual explorer must precede optional legacy calculator');
  assert.ok(ratio<build.indexOf('id="goalGrid"'),'Machine chart must precede legacy recipe presets');
 });
-test('the older calculator is available one click away with all existing IDs',()=>{
- assert.match(build,/<details id="buildClassic" class="section build-classic">/);
+test('legacy calculator DOM targets are retained only for compatibility, hidden and inert',()=>{
+ assert.match(build,/<details id="buildClassic" class="section build-classic" hidden inert>/);
  assert.doesNotMatch(build,/<details id="buildClassic"[^>]+open/,'Legacy view starts collapsed');
  for(const id of ['goalGrid','allRecipes','scaleOptions','goalNumber','totalMachines','machineList','machineWhy','suppliesList','beltMessage','assemblyTier','sourceMode','beltTier']){
   assert.ok(build.includes('id="'+id+'"'),'Old calculator lost '+id);
  }
 });
 test('open-on-load explorer renders its graph with the dependency module available',()=>{
- const graphScript=html.indexOf('src="./ratio-flow.js?v=1.1.30" defer');
- const ratioScript=html.indexOf('src="./recipe-ratios.js?v=1.1.30" defer');
+ const graphScript=html.indexOf('src="./ratio-flow.js?v=1.1.31" defer');
+ const ratioScript=html.indexOf('src="./recipe-ratios.js?v=1.1.31" defer');
  assert.ok(graphScript>0&&ratioScript>graphScript,'Graph must be loaded before initial explorer render');
  assert.match(ratios,/cards\.filter\(card=>card\.open\)\.forEach\(renderCard\)/);
  assert.match(ratios,/root\.NauvisRatioFlow\?\.mount\(target,result,card\.dataset\.ratioExplorer\)/);
@@ -58,9 +62,9 @@ test('the featured visuals keep current mobile layout and offline support',()=>{
  assert.match(css,/#build \.build-classic/);
  assert.match(css,/scroll-margin-top:calc\(var\(--chrome-height/);
  assert.match(css,/@media\(max-width:650px\)/);
- assert.match(worker,/nauvis-shell-v10130/);
+ assert.match(worker,/nauvis-shell-v10131/);
  assert.match(worker,/ratio-flow\.js/);
  assert.match(worker,/recipe-ratios\.js/);
- assert.match(html,/Nauvis Command Center v1\.1\.30/);
+ assert.match(html,/Nauvis Command Center v1\.1\.31/);
  assert.match(html,/sync\/cloud-sync\.js/);
 });

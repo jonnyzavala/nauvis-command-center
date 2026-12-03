@@ -63,9 +63,9 @@ test('search and preset controls preserve visual flow and detailed table toggles
  assert.match(ratio,/NauvisRatioFlow\?\.mount/);
  assert.match(html,/function scaleChoices\(\)\{const x=window\.NauvisPresets\?\.recommendation/);
 });
-test('three top-level tabs retain their distinct dual-mode destinations',()=>{
+test('three top-level tabs retain distinct primary destinations',()=>{
  const nav=html.match(/<nav class="nav"[\s\S]*?<\/nav>/)?.[0]||'';
- assert.deepEqual([...nav.matchAll(/<button data-view="([^"]+)"/g)].map(x=>x[1]),['learn','setup','build']);
+ assert.deepEqual([...nav.matchAll(/data-focus-view="([^"]+)"/g)].map(x=>x[1]),['build','factory','log']);
  assert.match(ui,/data-factory-target="setup"/);
  assert.match(ui,/data-factory-target="balance"/);
  assert.match(ui,/data-plan-target="build"/);
@@ -74,12 +74,12 @@ test('three top-level tabs retain their distinct dual-mode destinations',()=>{
 });
 test('preset scripts and styling precache offline without any data schema changes',()=>{
  const worker=read('service-worker.js');
- assert.match(html,/src="\.\/production-presets\.js\?v=1\.1\.30"/);
- assert.match(html,/href="\.\/preset-v026\.css\?v=1\.1\.30"/);
- assert.match(worker,/nauvis-shell-v10130/);
+ assert.match(html,/src="\.\/production-presets\.js\?v=1\.1\.31"/);
+ assert.match(html,/href="\.\/preset-v026\.css\?v=1\.1\.31"/);
+ assert.match(worker,/nauvis-shell-v10131/);
  assert.match(worker,/production-presets\.js/);
  assert.match(worker,/preset-v026\.css/);
- assert.match(html,/Nauvis Command Center v1\.1\.30/);
+ assert.match(html,/Nauvis Command Center v1\.1\.31/);
  assert.match(html,/version:7,plan:factory,guide,setup,balancePrefs/);
 });
 

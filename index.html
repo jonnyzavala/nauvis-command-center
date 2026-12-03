@@ -585,18 +585,18 @@ body[data-workspace="build"]{
 @media(max-width:440px){.command-actions{max-width:43%}.cloud-status{font-size:10px}.command-top .version-detail{display:none}}
 
 </style>
-<link rel="stylesheet" href="./quick-add.css?v=1.1.30" />
- <link rel="stylesheet" href="./logistics.css?v=1.1.30" />
-<link rel="stylesheet" href="./recipe-ratios.css?v=1.1.30" />
-<link rel="stylesheet" href="./ratio-flow.css?v=1.1.30" />
-<link rel="stylesheet" href="./projects.css?v=1.1.30" />
-<link rel="stylesheet" href="./item-icons.css?v=1.1.30" />
-<link rel="stylesheet" href="./workspace-v025.css?v=1.1.30" />
-<link rel="stylesheet" href="./preset-v026.css?v=1.1.30" />
-<link rel="stylesheet" href="./inventory-v027.css?v=1.1.30" />
-<link rel="stylesheet" href="./advanced-v028.css?v=1.1.30" />
- <link rel="stylesheet" href="./sensory-feedback.css?v=1.1.30" />
- <link rel="stylesheet" href="./focus-mode.css?v=1.1.30" />
+<link rel="stylesheet" href="./quick-add.css?v=1.1.31" />
+ <link rel="stylesheet" href="./logistics.css?v=1.1.31" />
+<link rel="stylesheet" href="./recipe-ratios.css?v=1.1.31" />
+<link rel="stylesheet" href="./ratio-flow.css?v=1.1.31" />
+<link rel="stylesheet" href="./projects.css?v=1.1.31" />
+<link rel="stylesheet" href="./item-icons.css?v=1.1.31" />
+<link rel="stylesheet" href="./workspace-v025.css?v=1.1.31" />
+<link rel="stylesheet" href="./preset-v026.css?v=1.1.31" />
+<link rel="stylesheet" href="./inventory-v027.css?v=1.1.31" />
+<link rel="stylesheet" href="./advanced-v028.css?v=1.1.31" />
+ <link rel="stylesheet" href="./sensory-feedback.css?v=1.1.31" />
+ <link rel="stylesheet" href="./focus-mode.css?v=1.1.31" />
  <style>
  /* Keep the complete brand kicker on one line above the mobile title and controls. */
  .command-top .brand-kicker{white-space:nowrap}
@@ -611,10 +611,13 @@ body[data-workspace="build"]{
  }
  @media(max-width:350px){.command-top .brand-kicker,.command-top .brand-kicker .operations-label{font-size:8px;letter-spacing:.1em}}
  </style>
- <link rel="stylesheet" href="./factory-coach.css?v=1.1.30" />
- <link rel="stylesheet" href="./header-polish.css?v=1.1.30" />
-<link rel="stylesheet" href="./common-ratios.css?v=1.1.30">
+ <link rel="stylesheet" href="./factory-coach.css?v=1.1.31" />
+ <link rel="stylesheet" href="./header-polish.css?v=1.1.31" />
+<link rel="stylesheet" href="./common-ratios.css?v=1.1.31">
 <style>/* First-paint workspace invariant, independent of deferred scripts. */body[data-app-mode="focus"] .full-nav-button,body[data-app-mode="focus"] #balance:not(.active),body[data-app-mode="focus"] #setup:not(.active),body[data-app-mode="focus"] #learn:not(.active),body[data-app-mode="focus"] #logistics:not(.active){display:none!important}</style>
+<style>
+#maintenanceDialog:not([open]){display:none!important}#maintenanceDialog{width:min(960px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 24px);padding:14px;overflow:auto;overscroll-behavior:contain;border:1px solid #57788d;border-radius:16px;background:#122333;color:#dce9f2}#maintenanceDialog::backdrop{background:#07111bdd}.maintenance-header{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:2;background:#122333;padding:5px 0 10px;border-bottom:1px solid #37536a}.maintenance-header small{color:#a6c6db;font-size:10px;letter-spacing:.09em}.maintenance-header h2{font-size:18px;margin:0}.maintenance-header button,.maintenance-links button,#maintenanceLaunch{border:1px solid #55788e;border-radius:8px;padding:8px 10px;background:#213c50;color:#e0eef9;font-size:12px;font-weight:700}.maintenance-links{display:flex;gap:6px;flex-wrap:wrap;margin:9px 0}.maintenance-links button[aria-pressed=true]{border-color:#79b5f6;background:#294d70}.maintenance-note{font-size:12px;color:#adc4d6;margin:8px 0}#maintenanceViews>.view{animation:none}#maintenanceViews>.view>.hero{display:none}#maintenanceViews #legacyDistrict{display:block!important}#maintenanceViews .workspace-overview,#maintenanceViews .plan-build-switch{display:none!important}#buildClassic[hidden],.projects-legacy-card[hidden]{display:none!important}
+</style>
 </head>
 <body data-workspace="build" data-app-mode="focus">
 <dialog id="nauvisIntro" aria-label="Nauvis startup"><div class="intro-back"><div class="intro-grid"></div><div class="intro-halo"></div><div class="intro-scan"></div></div><div class="intro-identity"><div class="intro-wipe" style="--reveal-delay:0ms"><span class="intro-line" id="introNauvis">NAUVIS</span></div><div class="intro-wipe" style="--reveal-delay:714ms"><span class="intro-line" id="introCommand">Command Center</span></div><div class="intro-wipe intro-greeting" style="--reveal-delay:1429ms"><span class="intro-line" id="introWelcome">Welcome, Engineer.</span></div></div><button type="button" id="skipIntro">Skip intro ›</button></dialog>
@@ -627,9 +630,9 @@ body[data-workspace="build"]{
     <div class="identity-main"><strong id="headerCommand">Command Center</strong><span id="headerWelcome" class="header-welcome">Welcome, Engineer.</span></div>
    </div>
   </div>
-  <div class="command-actions"><button class="cloud-status" id="cloudStatus" type="button" data-state="local" aria-label="Cloud synchronization: Local only. Open settings." aria-haspopup="dialog" aria-controls="cloudDialog"><span class="cloud-indicator" aria-hidden="true"><span class="cloud-led"></span></span><span id="cloudStatusText">Local</span><span class="cloud-progress-track" aria-hidden="true"><span class="cloud-progress-fill"></span></span></button><button type="button" id="sensoryLaunch" class="sensory-launch" aria-haspopup="dialog" aria-controls="sensoryDialog" title="Sound, motion and tactile feedback"><svg class="sensory-speaker" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg><span class="sensory-label">Feedback</span></button><button type="button" class="version" id="versionHistory" aria-label="Version 1.1.30 · release history" aria-haspopup="dialog">v1.1.30</button></div>
+  <div class="command-actions"><button class="cloud-status" id="cloudStatus" type="button" data-state="local" aria-label="Cloud synchronization: Local only. Open settings." aria-haspopup="dialog" aria-controls="cloudDialog"><span class="cloud-indicator" aria-hidden="true"><span class="cloud-led"></span></span><span id="cloudStatusText">Local</span><span class="cloud-progress-track" aria-hidden="true"><span class="cloud-progress-fill"></span></span></button><button type="button" id="sensoryLaunch" class="sensory-launch" aria-haspopup="dialog" aria-controls="sensoryDialog" title="Sound, motion and tactile feedback"><svg class="sensory-speaker" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg><span class="sensory-label">Feedback</span></button><button type="button" class="version" id="versionHistory" aria-label="Version 1.1.31 · release history" aria-haspopup="dialog">v1.1.31</button></div>
  </header>
-  <nav class="nav" aria-label="Factory workflow: learn, record, analyze, design, build"><div class="nav-track"><button data-view="learn" class="full-nav-button" type="button"><span class="nav-dot" aria-hidden="true"></span>Quick Guide</button><button data-view="setup" class="full-nav-button" type="button"><span class="nav-dot" aria-hidden="true"></span>Factory &amp; Balance</button><button data-view="build" class="full-nav-button" type="button"><span class="nav-dot" aria-hidden="true"></span>Plan &amp; Build</button><button type="button" class="active" aria-current="page" data-focus-view="build"><span class="nav-dot" aria-hidden="true"></span>Planner</button><button type="button" data-focus-view="factory"><span class="nav-dot" aria-hidden="true"></span>Construction</button><button type="button" data-focus-view="log"><span class="nav-dot" aria-hidden="true"></span>Log</button></div></nav>
+  <nav class="nav" aria-label="Planner, Construction, and Log"><div class="nav-track"><button type="button" class="active" aria-current="page" data-focus-view="build"><span class="nav-dot" aria-hidden="true"></span>Planner</button><button type="button" data-focus-view="factory"><span class="nav-dot" aria-hidden="true"></span>Construction</button><button type="button" data-focus-view="log"><span class="nav-dot" aria-hidden="true"></span>Log</button></div></nav>
  </div>
  <main>
  <section class="view active" id="build">
@@ -639,7 +642,7 @@ body[data-workspace="build"]{
   <summary><span class="ratio-header-left"><span class="ratio-header-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="6" height="6" rx="1.4"/><rect x="2" y="15" width="6" height="6" rx="1.4"/><rect x="16" y="9" width="6" height="6" rx="1.4"/><path d="M8 6h3v12H8m3-6h5m-3-3 3 3-3 3"/></svg></span><span><span class="ratio-header-title">Visual production chain</span><span class="ratio-header-subtitle">Your production blueprint: machine counts first, connections next, detailed math on demand.</span></span></span><span class="ratio-header-end"><span>VISUAL PLANNER</span><span class="ratio-header-chevron" aria-hidden="true">⌄</span></span></summary>
   <div class="ratio-content"></div>
  </details>
-  <details id="buildClassic" class="section build-classic">
+  <details id="buildClassic" class="section build-classic" hidden inert>
    <summary><span class="build-classic-summary-icon" aria-hidden="true">▤</span><span class="build-classic-summary-copy"><strong>Detailed step-by-step planner</strong><small>Preset scales, traditional build list, supplies, and belt calculations</small></span><span class="build-classic-chevron" aria-hidden="true">⌄</span></summary>
    <div class="build-classic-content">
 <section class="section panel"><div class="section-head"><h2><span class="step">1</span> Choose an item</h2><span class="small">Common Nauvis builds</span></div><div class="goalgrid" id="goalGrid"></div><div class="customrow"><label for="allRecipes">Other recipe:</label><select id="allRecipes" class="select" aria-label="All supported recipes"></select><span class="small">33 supported recipes</span></div></section>
@@ -653,7 +656,42 @@ body[data-workspace="build"]{
   </details>
  </section>
 
- <section class="view" id="balance">
+ <section class="view" id="factory">
+  <div class="hero"><div class="eyebrow">CONSTRUCTION MODE · TEAL BLUEPRINT</div><h1>Construction Queue</h1><p>Save designs from Blueprint Designer, track machines as you build them, and update actual Factory inventory in the same action. Your original circuit district remains available below.</p></div>
+  <section id="projectsOverview" class="section projects-overview">
+   <div class="projects-toolbar"><div><h2>Construction projects</h2><p>Mark machines built only when placed in Factorio.</p></div><div class="deployment-actions"><button type="button" id="projectsGoPlanner" class="projects-action">+ New project</button><button type="button" id="projectsExportAll" class="projects-action">Share PNG</button></div></div>
+   <div id="projectsSummary" aria-label="Project status summary"><div id="focusConstructionSummary"></div></div>
+   <p id="projectsNotice" role="status" hidden></p>
+   <div id="projectsListPanel"><div id="projectsList" class="projects-cards"></div></div>
+  </section>
+  <details id="journalPanel" class="section" aria-label="Activity journal">
+   <summary><span>Activity journal · Recent Changes</span><small id="journalCount">0 entries</small></summary>
+   <div class="journal-panel-inner">
+    <p class="journal-summary-copy">Changes entered in Factory and Construction, not live game telemetry. Review the before-and-after history to catch accidental double entry.</p>
+    <form id="journalNoteForm" class="journal-note-form">
+     <label for="journalNoteInput">Add a field note without changing machine counts</label>
+     <textarea id="journalNoteInput" maxlength="600" placeholder="For example: Efficiency modules running; battery assembler count still needs verifying." required></textarea>
+     <button type="submit">+ Save field note</button>
+     <p id="journalMessage" role="status"></p>
+    </form>
+    <ul id="journalList" class="journal-list"></ul>
+    <div class="journal-footer"><button type="button" id="journalShowAll" hidden>Show all changes</button></div>
+   </div>
+  </details>
+  <section class="projects-legacy-card" aria-label="Original circuit district progress" hidden inert>
+   <div class="projects-legacy-head"><div><h3>Original circuit district</h3><p>Optional circuit-district design and checklist. Fresh Start clears its targets and progress, but the planning tool remains available.</p></div><span class="tag">OPTIONAL PLAN</span></div>
+   <div class="project-progress-track"><span id="projectsLegacyFill" style="width:0%"></span></div>
+   <div class="projects-legacy-actions"><span id="projectsLegacyStatus" class="projects-legacy-caption">Loading construction milestones…</span><button type="button" id="projectsOpenLegacy">Open circuit district</button></div>
+  </section>
+  
+  <details id="projectsArchivedWrapper" class="section" hidden>
+   <summary>Archived projects</summary>
+   <div id="projectsArchived" class="projects-cards"></div>
+  </details>
+ </section>
+ <section class="view" id="log"><div class="focus-panel"><div class="focus-heading"><div><h2>Engineer’s log</h2><p>Pick up where you left off, without keeping a second factory.</p></div></div><div id="focusLogStats"></div><p id="focusSessionNote"></p></div><div id="focusLogHost"></div></section>
+ </main>
+<dialog id="maintenanceDialog" aria-labelledby="maintenanceTitle"><header class="maintenance-header"><div><small>FACTORY DATA · RECOVERY</small><h2 id="maintenanceTitle">Factory records</h2></div><button type="button" id="maintenanceClose">Close</button></header><p class="maintenance-note">Compatibility tools for existing records and backups. Your main workspace is unchanged.</p><div class="maintenance-links"><button type="button" data-maintenance-view="setup">Inventory &amp; backup</button><button type="button" data-maintenance-view="logistics">Saved routes</button></div><div id="maintenanceViews"><section class="view" id="balance">
   <div class="hero"><div class="eyebrow">FACTORY-WIDE SUPPLY & DEMAND</div><h1>Is my factory keeping up?</h1><p>Combine recorded smelting, oil and production lines into one capacity ledger. Input demand is counted once per machine line. A belt is transport, <b>not</b> extra production.</p></div>
   <div class="balance-intro">
     <div class="notice warn">This is a <b>rated-capacity estimate</b> from the machines you enter, not live Factorio telemetry. Missing production lines, incomplete routing, oil-train deliveries and circuit-controlled pumps can change actual output. A positive margin is <b>not automatically spare bus supply</b>.</div>
@@ -743,37 +781,8 @@ body[data-workspace="build"]{
    <p id="factoryResetStatus" role="status"></p>
   </div>
  </div>
- </section>
-
- <section class="view" id="factory">
-  <div class="hero"><div class="eyebrow">CONSTRUCTION MODE · TEAL BLUEPRINT</div><h1>Construction Queue</h1><p>Save designs from Blueprint Designer, track machines as you build them, and update actual Factory inventory in the same action. Your original circuit district remains available below.</p></div>
-  <section id="projectsOverview" class="section projects-overview">
-   <div class="projects-toolbar"><div><h2>Construction projects</h2><p>Mark machines built only when placed in Factorio.</p></div><div class="deployment-actions"><button type="button" id="projectsGoPlanner" class="projects-action">+ New project</button><button type="button" id="projectsExportAll" class="projects-action">Share PNG</button></div></div>
-   <div id="projectsSummary" aria-label="Project status summary"><div id="focusConstructionSummary"></div></div>
-   <p id="projectsNotice" role="status" hidden></p>
-   <div id="projectsListPanel"><div id="projectsList" class="projects-cards"></div></div>
-  </section>
-  <details id="journalPanel" class="section" aria-label="Activity journal">
-   <summary><span>Activity journal · Recent Changes</span><small id="journalCount">0 entries</small></summary>
-   <div class="journal-panel-inner">
-    <p class="journal-summary-copy">Changes entered in Factory and Construction, not live game telemetry. Review the before-and-after history to catch accidental double entry.</p>
-    <form id="journalNoteForm" class="journal-note-form">
-     <label for="journalNoteInput">Add a field note without changing machine counts</label>
-     <textarea id="journalNoteInput" maxlength="600" placeholder="For example: Efficiency modules running; battery assembler count still needs verifying." required></textarea>
-     <button type="submit">+ Save field note</button>
-     <p id="journalMessage" role="status"></p>
-    </form>
-    <ul id="journalList" class="journal-list"></ul>
-    <div class="journal-footer"><button type="button" id="journalShowAll" hidden>Show all changes</button></div>
-   </div>
-  </details>
-  <section class="projects-legacy-card" aria-label="Original circuit district progress">
-   <div class="projects-legacy-head"><div><h3>Original circuit district</h3><p>Optional circuit-district design and checklist. Fresh Start clears its targets and progress, but the planning tool remains available.</p></div><span class="tag">OPTIONAL PLAN</span></div>
-   <div class="project-progress-track"><span id="projectsLegacyFill" style="width:0%"></span></div>
-   <div class="projects-legacy-actions"><span id="projectsLegacyStatus" class="projects-legacy-caption">Loading construction milestones…</span><button type="button" id="projectsOpenLegacy">Open circuit district</button></div>
-  </section>
-  <details id="legacyDistrict" class="section">
-   <summary>Original circuit district · details and legacy checklist</summary>
+ <details id="legacyDistrict" class="section">
+   <summary>Legacy district &amp; backup import/export</summary>
    <div class="legacy-district-content">
 <div class="section panel"><div class="section-head"><h2>Planned capacity</h2><span class="tag">Potential, not measured output</span></div><div id="districtMetrics" class="metrics"></div><div id="districtBands" style="margin-top:15px"></div><p class="small" style="margin:12px 0 0">Protected bus output is an allocation target, not a physically guaranteed priority. Supply still requires proper belts, inserters and materials.</p></div>
   <div class="section"><div class="section-head"><h2>Production blocks</h2><span class="small">Machine counts divided by destination</span></div><div id="districtBlocks" class="blockgrid"></div></div>
@@ -783,26 +792,20 @@ body[data-workspace="build"]{
   <div class="section panel"><div class="section-head"><h2>Save your factory plan</h2></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="exportButton">Export backup</button><button class="btn" id="importButton">Import backup</button><button class="btn ghost" id="resetButton">Reset settings</button></div><input type="file" id="importFile" accept=".json,application/json" hidden/><p class="small">Changes are saved locally, even offline. Pair your devices using the header sync indicator to share your factory. Export remains your manual backup.</p></div>
    </div>
   </details>
-  <details id="projectsArchivedWrapper" class="section" hidden>
-   <summary>Archived projects</summary>
-   <div id="projectsArchived" class="projects-cards"></div>
-  </details>
- </section>
- <section class="view" id="learn"><div class="hero"><div class="eyebrow">THE THREE NUMBERS THAT MATTER</div><h1>How do I use this?</h1><p>You only need the goal. The computer should do the recipe accounting.</p></div>
+</section>
+<section class="view" id="learn"><div class="hero"><div class="eyebrow">THE THREE NUMBERS THAT MATTER</div><h1>How do I use this?</h1><p>You only need the goal. The computer should do the recipe accounting.</p></div>
   <div class="rulegrid section"><div class="rule"><b style="color:var(--gold)">30/min</b><strong>Production goal</strong><p class="small">How much finished product the factory makes each minute. For science, 30/min is a reasonable starting baseline, not an obligation.</p></div><div class="rule"><b style="color:var(--purple)">19</b><strong>Machine count</strong><p class="small">How many machines are needed to make the item and its local ingredients. 90 red circuits/min takes 19 Assembler 2s in the self-contained block.</p></div><div class="rule"><b style="color:var(--green)">900/min</b><strong>Yellow belt capacity</strong><p class="small">The most items one full yellow belt carries per minute, both lanes combined. Red is 1,800/min. Faster belts don't increase machine output.</p></div></div>
   <div class="section panel"><h2>Example: 90 red circuits/min</h2><div class="example"><p>Start with <b>90 red circuits/min</b>. The planner works backward and tells you to place:</p><p><strong style="color:var(--green)">2 green-circuit assemblers</strong>, <strong style="color:var(--gold)">5 cable assemblers</strong> and <strong style="color:var(--red)">12 red-circuit assemblers</strong>.</p><p><b>19 total.</b> Inputs: 180 iron plates, 450 copper plates and 180 plastic bars per minute. All fit individually on yellow belts.</p></div><p class="small">That doesn't mean the assemblers will always run. If storage fills or consumers stop, the machines stop. The listed count is maximum sustained capacity with adequate supplies.</p></div>
   <div class="section panel"><h2>Before upgrading a belt</h2><div style="display:grid;gap:12px"><div><div class="inline"><b>Yellow</b><b>900/min</b></div><div class="track"><div style="width:33.333%;background:#e9bd61"></div></div></div><div><div class="inline"><b>Red</b><b>1,800/min</b></div><div class="track"><div style="width:66.666%;background:#e67b78"></div></div></div><div><div class="inline"><b>Blue</b><b>2,700/min</b></div><div class="track"><div style="width:100%;background:#76b3e2"></div></div></div></div><p class="small">If your furnaces produce only 700 plates/min, any of these belts will still carry only 700. Upgrade when the belt is saturated, not just because you've researched the next color.</p></div>
  </section>
- <section class="view" id="log"><div class="focus-panel"><div class="focus-heading"><div><h2>Engineer’s log</h2><p>Pick up where you left off, without keeping a second factory.</p></div></div><div id="focusLogStats"></div><p id="focusSessionNote"></p></div><div id="focusLogHost"></div></section>
- <section class="view" id="logistics">
+<section class="view" id="logistics">
   <div class="hero"><div class="eyebrow">FACTORY &amp; BALANCE · LOGISTICS</div><h1>Production network</h1><p>Link recorded arrays once, connect their ingredient and product ports, and inspect individual resource routes when needed. Actual Inventory is unchanged by network edits.</p></div>
   <button class="btn" type="button" id="logisticsPreviewCurrent">Preview current blueprint</button><section class="section panel log-panel" id="logisticsEditor" aria-label="Editable resource network"></section>
- </section>
- </main>
+ </section></div></dialog>
 <dialog id="sensoryDialog" aria-labelledby="sensoryTitle"><div class="sensory-heading"><div><span class="sensory-kicker">NAUVIS · SENSORY INTERFACE</span><h2 id="sensoryTitle">Acoustic & tactile feedback</h2><p>Make the control panel yours. Sound is opt-in; preferences stay on this device, including after Fresh Start.</p></div><button type="button" id="sensoryClose" aria-label="Close sensory settings">Close</button></div>
 <section class="sensory-section"><h3>Acoustic feedback</h3><label class="sensory-row">Enable sound<input type="checkbox" id="sensoryEnabled"></label><label class="sensory-row">Volume<input type="range" id="sensoryVolume" min="0" max="100" step="1" value="35"><output id="sensoryVolumeValue" for="sensoryVolume">35%</output></label><label class="sensory-row">Playback method<select id="sensoryBackend"><option value="auto">Auto (iPhone: Media)</option><option value="media">Media audio</option><option value="web">Web Audio</option></select></label><audio id="sensoryMediaAudio" preload="none" hidden></audio><div class="sensory-test-grid"><button type="button" id="sensoryTestSound">▶ Test sound</button><button type="button" id="sensoryRestartAudio">↻ Restart audio</button></div><p id="sensoryAudioState" role="status" aria-live="polite"></p><p id="sensoryStatus" role="status" aria-live="polite"></p><p class="small">Test sound checks the audio engine independently of the selected palette and categories. If silent, check media volume, Silent Mode and audio output.</p><label class="sensory-row">Sound palette<select id="sensoryPalette"><option value="industrial">Industrial · mechanical</option><option value="electronic">Classic · electronic</option></select></label>
 <label class="sensory-row">Navigation, buttons & switches<input type="checkbox" id="sensoryCat-controls" checked></label><label class="sensory-row">Inputs, selectors & adjustments<input type="checkbox" id="sensoryCat-inputs" checked></label><label class="sensory-row">Construction, saves & machinery<input type="checkbox" id="sensoryCat-construction" checked></label><label class="sensory-row">Milestone rewards<input type="checkbox" id="sensoryCat-achievements" checked></label><label class="sensory-row">Sync & warnings<input type="checkbox" id="sensoryCat-sync" checked></label>
-</section><section class="sensory-section"><details class="sensory-row"><summary>Legacy maintenance tools</summary><button type="button" id="focusModeToggle" aria-pressed="true">Full mode</button><p class="small">Only for maintaining existing factory records.</p></details><h3>Tactile interface</h3><label class="sensory-row">Startup animation<input type="checkbox" id="introEnabled" checked></label><label class="sensory-row">Startup music<input type="checkbox" id="startupMusicEnabled" checked></label><div class="sensory-test-grid"><button type="button" id="previewIntro">Preview startup</button><button type="button" id="previewStartupMusic">▶ Preview music</button></div><p class="small">Original Nauvis startup theme. Uses your sound and volume settings; browser autoplay may require a tap. Preview music plays without the animation.</p><label class="sensory-row">Motion intensity<select id="sensoryMotion"><option value="full">Full</option><option value="subtle">Subtle</option><option value="off">Off</option></select></label><p id="sensoryMotionNote"></p><label class="sensory-row">Haptic pulses (if supported)<input type="checkbox" id="sensoryHaptics"></label><p id="sensoryHapticNote"></p></section>
+</section><section class="sensory-section"><details class="sensory-row"><summary>Factory data &amp; recovery</summary><button type="button" id="maintenanceLaunch">Manage existing records &amp; backups</button><p class="small">Opens an isolated maintenance dialog, not another app mode.</p></details><h3>Tactile interface</h3><label class="sensory-row">Startup animation<input type="checkbox" id="introEnabled" checked></label><label class="sensory-row">Startup music<input type="checkbox" id="startupMusicEnabled" checked></label><div class="sensory-test-grid"><button type="button" id="previewIntro">Preview startup</button><button type="button" id="previewStartupMusic">▶ Preview music</button></div><p class="small">Original Nauvis startup theme. Uses your sound and volume settings; browser autoplay may require a tap. Preview music plays without the animation.</p><label class="sensory-row">Motion intensity<select id="sensoryMotion"><option value="full">Full</option><option value="subtle">Subtle</option><option value="off">Off</option></select></label><p id="sensoryMotionNote"></p><label class="sensory-row">Haptic pulses (if supported)<input type="checkbox" id="sensoryHaptics"></label><p id="sensoryHapticNote"></p></section>
 <section class="sensory-section"><h3>Sound test bench</h3><div class="sensory-test-grid"><button type="button" data-sensory-test="click">Mechanical click</button><button type="button" data-sensory-test="nav">Tab sweep</button><button type="button" data-sensory-test="on">Switch on</button><button type="button" data-sensory-test="off">Switch off</button><button type="button" data-sensory-test="select">Selector</button><button type="button" data-sensory-test="edit">Input committed</button><button type="button" data-sensory-test="tick">Metallic tick</button><button type="button" data-sensory-test="key">Key press</button><button type="button" data-sensory-test="ratchet">Ratchet</button><button type="button" data-sensory-test="countUp">Count +</button><button type="button" data-sensory-test="countDown">Count −</button><button type="button" data-sensory-test="check">Checkmark</button><button type="button" data-sensory-test="uncheck">Uncheck</button><button type="button" data-sensory-test="open">Panel open</button><button type="button" data-sensory-test="close">Panel close</button><button type="button" data-sensory-test="route">Belt connection</button><button type="button" data-sensory-test="build">Machine placed</button><button type="button" data-sensory-test="reverse">Reverse placement</button><button type="button" data-sensory-test="queue">Queue lock</button><button type="button" data-sensory-test="saved">Saved</button><button type="button" data-sensory-test="complete">Project complete</button><button type="button" data-sensory-test="sync">Synced</button><button type="button" data-sensory-test="warning">Warning</button><button type="button" data-sensory-test="achievement">Achievement</button></div></section><div class="sensory-footer"><button type="button" id="sensoryReset">Restore defaults</button><small>Original synthesized sounds · no audio downloads</small></div></dialog>
 <dialog id="factoryOnboardingDialog" class="factory-deployment-dialog" aria-labelledby="factoryOnboardingTitle">
  <div id="factoryOnboardingContent"></div>
@@ -828,7 +831,7 @@ body[data-workspace="build"]{
  </form>
 </dialog>
 <!-- A matching-bottom command dock contains both persistent tools. -->
-<dialog id="versionDialog" class="version-history"><header><h2>Version history</h2><button type="button" id="versionClose" aria-label="Close changelog">×</button></header><div class="release-current"><strong>Installed <span id="installedRelease">v1.1.30</span></strong><button id="checkRelease" type="button">Check for updates</button><p id="releaseMessage" role="status"></p><button id="installRelease" type="button" hidden>Install update</button></div><details open><summary>v1.1.30 · Planner polish &amp; startup</summary><p>Direct-to-Planner startup, a compact recent/common recipe picker, and visual assembler upgrade comparisons. Existing maintenance records remain compatible.</p></details><details><summary>v1.1.29 · Visual common ratios</summary><p>Common ratios and nuclear power now use compact blueprint-style flowcharts with item icons, colored connections and dashed fluid routes. Reactor changes update the entire power chain; Kovarex shows catalyst recycling.</p></details><details><summary>v1.1.28 · Nuclear &amp; common ratios</summary><p>Compact nuclear reactor sizing and Kovarex startup calculator, useful base-production ratios, and explicit Assembler 3 / blue-belt module and beacon profiles. Existing builds stay unchanged.</p></details><details><summary>v1.1.27 · Original metal hook</summary><p>Revised opening melody and power-chord pitches with a darker angular hook. The 168 BPM drum groove, mix, timing and final minor cadence are unchanged.</p></details><details><summary>v1.1.26 · Metal startup</summary><p>Original 168 BPM chiptune metal riff, palm-muted power chords, double kicks and a repeating snare backbeat, with all parts locked to the same rhythmic grid.</p></details><details><summary>v1.1.25 · Awakening remix</summary><p>Foreground kick and snare mix, audible drum harmonics, expressive pulse-width synth lead, varied phrasing and shared audio rendering across playback methods.</p></details><details><summary>v1.1.24 · Awakening</summary><p>A darker original chiptune with expressive rhythmic phrasing, a low synth pulse, and a sustained minor-key cadence. The startup animation now settles with the music rather than interrupting the ending.</p></details><details><summary>v1.1.23 · Checklist-first logistics</summary><p>Incoming supply checklists stay together above a compact, read-only transport reference. Internal belt capacity and utilization remain visible without competing with construction tasks. Startup music now has a distinct two-bar melody, steady rhythm and chord accompaniment.</p></details><details><summary>v1.1.22 · Nauvis startup theme</summary><p>Original four-second industrial chiptune synchronized with the startup animation. Separate music toggle and preview, shared volume and mute, silent fallback if browser autoplay is blocked.</p></details><details><summary>v1.1.21 · Planner-blue project links</summary><p>Project navigation uses the Planner tab's blue accent, including highlighted Planner text. Resource-colored single lines remain the default flowchart view; logistics remains optional.</p></details><details><summary>v1.1.20 · Incoming logistics construction</summary><p>Track whole incoming belts and single incoming pipe connections with the same slider, checklist, flow fill and completion feedback as machines. Dashed lines identify fluid routes. Project completion includes machines and incoming supplies.</p></details><details><summary>v1.1.19 · Compact header</summary><p>Smaller flush controls: synchronization status spans the top row, with equal-width feedback and version buttons below.</p></details><details><summary>v1.1.18 · Crisp slider clicks</summary><p>Shorter, brighter mechanical ticks with a silent gap between each notch and no descending pitch sweep.</p></details><details><summary>v1.1.17 · Reactive sound feedback</summary><p>Each construction slider notch plays a pitch-scaled tick; descending steps lower the pitch. Completion sounds require a committed transition, with no delayed legacy milestone celebrations in Focus Mode. Sync has a softer distinct sound.</p></details><details><summary>v1.1.16 · Friction-free construction</summary><p>One progress slider per machine group, with live flowchart fill retained. Finish projects, cancel individual plans and delete records without browser confirmations. Whole-factory reset and sensitive account changes remain protected.</p></details><details><summary>v1.1.15 · Construction polish</summary><p>Compact machine review above the graph, live progress fill and completion shine, cancellation and history deletion, fewer redundant confirmations, continuous goal glow with lighter rendering, stable graph updates and a softer machine-add sound.</p></details><details><summary>v1.1.14 · Shareable construction sheets</summary><p>Export a single project or all active construction projects as a high-resolution PNG with flowcharts, optional belts, and complete checklists. No sync details or navigation in the image.</p></details><details><summary>v1.1.13 · Startup recovery</summary><p>Versioned release assets, manual-only update installation, fail-open startup and a recovery URL. Update reloads do not replay the intro.</p></details><details><summary>v1.1.12 · Cinematic opening</summary><p>Slower luminous text wipes, subtle blueprint grid, engineer-gold greeting morphs to the workspace accent. Startup curtain prevents an app flash before the opening.</p></details><details><summary>v1.1.11 · Saved construction belts</summary><p>Planner belt tier and assigned counts now travel with each construction project. Toggle the read-only belt overlay while retaining built progress. Older projects show estimated belts.</p></details><details><summary>v1.1.10 · Text-only opening</summary><p>Staggered text reveal, then NAUVIS, Command Center and Welcome, Engineer move into their actual header positions. The greeting keeps its normal size. No placeholder emblem.</p></details><details><summary>v1.1.9 · Visual controls and launch</summary><ul><li>Single recipe picker, compact machine review and capacity sliders below the flowchart.</li><li>Goal pulse and built-count construction graph, sliders and checkboxes.</li><li>Fullscreen startup animation with skip and opt-out.</li></ul></details><details><summary>v1.1.8 · Simpler Planner and Construction</summary><ul><li>One blueprint, one Add to Construction action. Network tools remain in Full mode only.</li><li>Unified construction summary and project checklists.</li><li>Sound menu respects iPhone safe area.</li></ul></details><details><summary>v1.1.7 · Blueprint first &amp; device controls</summary><ul><li>Compact recipe controls and direct production graph.</li><li>Removed duplicate machine cards and Table view; optional technical details below.</li><li>Compact sync menu, one-time pairing, owner-key recovery and device management.</li><li>Automatic safe update checks and manual installation.</li></ul></details><details><summary>v1.1.6 · Planner navigation cleanup</summary><p>Removed the duplicate Flow workspace and standalone split checker. Blueprint capacity checks remain; advanced network tools open inside Planner in Focus mode.</p></details><details><summary>v1.1.5 · Live belt capacity</summary><p>Fixed belt allocations, live shortage and spare-capacity checks, required physical belts and intermediate route checks.</p></details><details><summary>v1.1.4 · Blueprint belts &amp; feedback</summary><p>Three main tabs; belt view and tier slider in the blueprint graph; physical belt diagrams; fixed corner controls; longer completion cues and distinct tab sounds.</p></details><details><summary>v1.1.3 · Visual Flow workspace</summary><p>Blueprint feeder views and quick split checks.</p></details><details><summary>v1.1.2 · Checklist-first construction</summary><p>Batch machine updates, group completion and checklist prioritization.</p></details><details><summary>v1.1.1 · Standalone header polish</summary><p>Compact header, safe-area spacing and gradient navigation.</p></details><details><summary>v1.0.5 · Independent media playback</summary><p>Alternate playback backend for device compatibility.</p></details><details><summary>v1.0.4 · Compact header</summary><p>Header layout refinements.</p></details><details><summary>v1.0.3 · Audio recovery</summary><p>Audio recovery improvements.</p></details><details><summary>v1.0.2 · Industrial foley and unified help</summary><p>Industrial feedback and contextual help.</p></details><details><summary>v1.0.1 · Hands-on coaching</summary><p>Guided learning and contextual walkthroughs.</p></details></dialog><script src="./release-updates.js?v=1.1.30" defer></script>
+<dialog id="versionDialog" class="version-history"><header><h2>Version history</h2><button type="button" id="versionClose" aria-label="Close changelog">×</button></header><div class="release-current"><strong>Installed <span id="installedRelease">v1.1.31</span></strong><button id="checkRelease" type="button">Check for updates</button><p id="releaseMessage" role="status"></p><button id="installRelease" type="button" hidden>Install update</button></div><details open><summary>v1.1.31 · Three-tab command center</summary><p>Removed the alternate main navigation and mode switch. Planner, Construction and Log are the only main workspaces; older records and recovery controls are isolated in a closed maintenance dialog.</p></details><details><summary>v1.1.30 · Planner polish &amp; startup</summary><p>Direct-to-Planner startup, a compact recent/common recipe picker, and visual assembler upgrade comparisons. Existing maintenance records remain compatible.</p></details><details><summary>v1.1.29 · Visual common ratios</summary><p>Common ratios and nuclear power now use compact blueprint-style flowcharts with item icons, colored connections and dashed fluid routes. Reactor changes update the entire power chain; Kovarex shows catalyst recycling.</p></details><details><summary>v1.1.28 · Nuclear &amp; common ratios</summary><p>Compact nuclear reactor sizing and Kovarex startup calculator, useful base-production ratios, and explicit Assembler 3 / blue-belt module and beacon profiles. Existing builds stay unchanged.</p></details><details><summary>v1.1.27 · Original metal hook</summary><p>Revised opening melody and power-chord pitches with a darker angular hook. The 168 BPM drum groove, mix, timing and final minor cadence are unchanged.</p></details><details><summary>v1.1.26 · Metal startup</summary><p>Original 168 BPM chiptune metal riff, palm-muted power chords, double kicks and a repeating snare backbeat, with all parts locked to the same rhythmic grid.</p></details><details><summary>v1.1.25 · Awakening remix</summary><p>Foreground kick and snare mix, audible drum harmonics, expressive pulse-width synth lead, varied phrasing and shared audio rendering across playback methods.</p></details><details><summary>v1.1.24 · Awakening</summary><p>A darker original chiptune with expressive rhythmic phrasing, a low synth pulse, and a sustained minor-key cadence. The startup animation now settles with the music rather than interrupting the ending.</p></details><details><summary>v1.1.23 · Checklist-first logistics</summary><p>Incoming supply checklists stay together above a compact, read-only transport reference. Internal belt capacity and utilization remain visible without competing with construction tasks. Startup music now has a distinct two-bar melody, steady rhythm and chord accompaniment.</p></details><details><summary>v1.1.22 · Nauvis startup theme</summary><p>Original four-second industrial chiptune synchronized with the startup animation. Separate music toggle and preview, shared volume and mute, silent fallback if browser autoplay is blocked.</p></details><details><summary>v1.1.21 · Planner-blue project links</summary><p>Project navigation uses the Planner tab's blue accent, including highlighted Planner text. Resource-colored single lines remain the default flowchart view; logistics remains optional.</p></details><details><summary>v1.1.20 · Incoming logistics construction</summary><p>Track whole incoming belts and single incoming pipe connections with the same slider, checklist, flow fill and completion feedback as machines. Dashed lines identify fluid routes. Project completion includes machines and incoming supplies.</p></details><details><summary>v1.1.19 · Compact header</summary><p>Smaller flush controls: synchronization status spans the top row, with equal-width feedback and version buttons below.</p></details><details><summary>v1.1.18 · Crisp slider clicks</summary><p>Shorter, brighter mechanical ticks with a silent gap between each notch and no descending pitch sweep.</p></details><details><summary>v1.1.17 · Reactive sound feedback</summary><p>Each construction slider notch plays a pitch-scaled tick; descending steps lower the pitch. Completion sounds require a committed transition, with no delayed legacy milestone celebrations in Focus Mode. Sync has a softer distinct sound.</p></details><details><summary>v1.1.16 · Friction-free construction</summary><p>One progress slider per machine group, with live flowchart fill retained. Finish projects, cancel individual plans and delete records without browser confirmations. Whole-factory reset and sensitive account changes remain protected.</p></details><details><summary>v1.1.15 · Construction polish</summary><p>Compact machine review above the graph, live progress fill and completion shine, cancellation and history deletion, fewer redundant confirmations, continuous goal glow with lighter rendering, stable graph updates and a softer machine-add sound.</p></details><details><summary>v1.1.14 · Shareable construction sheets</summary><p>Export a single project or all active construction projects as a high-resolution PNG with flowcharts, optional belts, and complete checklists. No sync details or navigation in the image.</p></details><details><summary>v1.1.13 · Startup recovery</summary><p>Versioned release assets, manual-only update installation, fail-open startup and a recovery URL. Update reloads do not replay the intro.</p></details><details><summary>v1.1.12 · Cinematic opening</summary><p>Slower luminous text wipes, subtle blueprint grid, engineer-gold greeting morphs to the workspace accent. Startup curtain prevents an app flash before the opening.</p></details><details><summary>v1.1.11 · Saved construction belts</summary><p>Planner belt tier and assigned counts now travel with each construction project. Toggle the read-only belt overlay while retaining built progress. Older projects show estimated belts.</p></details><details><summary>v1.1.10 · Text-only opening</summary><p>Staggered text reveal, then NAUVIS, Command Center and Welcome, Engineer move into their actual header positions. The greeting keeps its normal size. No placeholder emblem.</p></details><details><summary>v1.1.9 · Visual controls and launch</summary><ul><li>Single recipe picker, compact machine review and capacity sliders below the flowchart.</li><li>Goal pulse and built-count construction graph, sliders and checkboxes.</li><li>Fullscreen startup animation with skip and opt-out.</li></ul></details><details><summary>v1.1.8 · Simpler Planner and Construction</summary><ul><li>One blueprint, one Add to Construction action. Network tools remain in Full mode only.</li><li>Unified construction summary and project checklists.</li><li>Sound menu respects iPhone safe area.</li></ul></details><details><summary>v1.1.7 · Blueprint first &amp; device controls</summary><ul><li>Compact recipe controls and direct production graph.</li><li>Removed duplicate machine cards and Table view; optional technical details below.</li><li>Compact sync menu, one-time pairing, owner-key recovery and device management.</li><li>Automatic safe update checks and manual installation.</li></ul></details><details><summary>v1.1.6 · Planner navigation cleanup</summary><p>Removed the duplicate Flow workspace and standalone split checker. Blueprint capacity checks remain; advanced network tools open inside Planner in Focus mode.</p></details><details><summary>v1.1.5 · Live belt capacity</summary><p>Fixed belt allocations, live shortage and spare-capacity checks, required physical belts and intermediate route checks.</p></details><details><summary>v1.1.4 · Blueprint belts &amp; feedback</summary><p>Three main tabs; belt view and tier slider in the blueprint graph; physical belt diagrams; fixed corner controls; longer completion cues and distinct tab sounds.</p></details><details><summary>v1.1.3 · Visual Flow workspace</summary><p>Blueprint feeder views and quick split checks.</p></details><details><summary>v1.1.2 · Checklist-first construction</summary><p>Batch machine updates, group completion and checklist prioritization.</p></details><details><summary>v1.1.1 · Standalone header polish</summary><p>Compact header, safe-area spacing and gradient navigation.</p></details><details><summary>v1.0.5 · Independent media playback</summary><p>Alternate playback backend for device compatibility.</p></details><details><summary>v1.0.4 · Compact header</summary><p>Header layout refinements.</p></details><details><summary>v1.0.3 · Audio recovery</summary><p>Audio recovery improvements.</p></details><details><summary>v1.0.2 · Industrial foley and unified help</summary><p>Industrial feedback and contextual help.</p></details><details><summary>v1.0.1 · Hands-on coaching</summary><p>Guided learning and contextual walkthroughs.</p></details></dialog><script src="./release-updates.js?v=1.1.31" defer></script>
 <div class="command-dock" id="commandDock" aria-label="Quick factory controls">
 <aside id="contextHelp" class="context-help" aria-label="Context-sensitive quick guide" data-open="false">
  <button type="button" class="context-help-toggle" id="contextHelpToggle" aria-label="Contextual quick guide" title="Quick guide" aria-expanded="false" aria-controls="contextHelpDetail">
@@ -888,13 +891,13 @@ body[data-workspace="build"]{
 
  </div>
 </dialog>
- <footer class="footer">Nauvis Command Center v1.1.30 · Factorio 2.0 / Space Age · Optional cloud sync · Engineer. Build. Optimize. Physical input routing, actual train deliveries, circuit-controlled pumps, fuel/power delivery, beacon geometry and inserter constraints remain unmodeled.</footer>
+ <footer class="footer">Nauvis Command Center v1.1.31 · Factorio 2.0 / Space Age · Optional cloud sync · Engineer. Build. Optimize. Physical input routing, actual train deliveries, circuit-controlled pumps, fuel/power delivery, beacon geometry and inserter constraints remain unmodeled.</footer>
 </div>
-<link rel="stylesheet" href="./factory-onboarding.css?v=1.1.30">
-<link rel="stylesheet" href="./factory-milestones.css?v=1.1.30">
-<script src="./item-icons.js?v=1.1.30"></script>
-<script src="./production-effects.js?v=1.1.30"></script>
-<script src="./production-presets.js?v=1.1.30"></script>
+<link rel="stylesheet" href="./factory-onboarding.css?v=1.1.31">
+<link rel="stylesheet" href="./factory-milestones.css?v=1.1.31">
+<script src="./item-icons.js?v=1.1.31"></script>
+<script src="./production-effects.js?v=1.1.31"></script>
+<script src="./production-presets.js?v=1.1.31"></script>
 <script>
 'use strict';
 /* Verified standard recipes. Inputs for chemical fluids are in fluid units, not solid items. */
@@ -1493,7 +1496,7 @@ function showGuideTopic(key){
  for(const t of points){const li=document.createElement('li');li.textContent=t;ul.append(li)}
 }
 function updateGuideContext(){
- const view=document.querySelector('.view.active');if(!view)return;
+ const view=document.querySelector('#maintenanceDialog[open] .view.active')||document.querySelector('main > .view.active');if(!view)return;
  const defaults=HELP_DEFAULT[view.id]||'g0';
  if(guideFocus&&HELP_DATA[guideFocus]){showGuideTopic(guideFocus);return}
  const sections=[...view.querySelectorAll('[data-guide-topic]')];
@@ -1548,6 +1551,7 @@ function activateWorkspace(view,scrollPage=false){
  if(view==='flow')view='build';
  const allowed=new Set(['learn','setup','balance','logistics','factory','build','log']);
  if(!allowed.has(view))view='build';
+ const maintenance=['learn','setup','balance','logistics'].includes(view);
  window.NauvisFocus?.beforeActivate?.(view);
  document.body.dataset.workspace=view;
  const workspaceNames={learn:'Quick Guide',setup:'Factory & Balance · Inventory',balance:'Factory & Balance · Analysis',logistics:'Factory & Balance · Logistics',factory:'Plan & Build · Construction',build:'Plan & Build · Designer',log:'Engineer’s log'};
@@ -1557,7 +1561,8 @@ function activateWorkspace(view,scrollPage=false){
   const yes=b.dataset.view===(view==='factory'?'build':(view==='balance'||view==='logistics')?'setup':view);b.classList.toggle('active',yes);
   if(yes)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
  });
- document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===view));
+ if(!maintenance)document.querySelectorAll('main > .view').forEach(v=>v.classList.toggle('active',v.id===view));
+ document.querySelectorAll('#maintenanceViews > .view').forEach(v=>v.classList.toggle('active',maintenance&&v.id===view));
  if(view==='setup')renderSetupCompare();
  if(view==='balance')renderBalance();
  if(view==='logistics')window.NauvisLogistics?.render?.();
@@ -1613,22 +1618,22 @@ window.NauvisLocal={
 };
 
 </script>
-<script src="sync/cloud-sync.js?v=1.1.30" defer></script>
-<script src="./journal.js?v=1.1.30" defer></script>
-<script src="./quick-add.js?v=1.1.30" defer></script>
-<script src="./ratio-flow.js?v=1.1.30" defer></script>
-<script src="./recipe-ratios.js?v=1.1.30" defer></script>
-<script src="./common-ratios.js?v=1.1.30" defer></script>
-<script src="./projects.js?v=1.1.30" defer></script><script src="./project-export.js?v=1.1.30" defer></script>
-<script src="./machine-upgrades.js?v=1.1.30" defer></script>
-<script src="./factory-reset.js?v=1.1.30" defer></script>
-<script src="./factory-onboarding.js?v=1.1.30" defer></script>
-<script src="./factory-milestones.js?v=1.1.30" defer></script>
-<script src="./sensory-feedback.js?v=1.1.30" defer></script><script src="./startup-intro.js?v=1.1.30" defer onerror="window.NauvisSkipStartupIntro=true;clearTimeout(window.NauvisIntroBootTimer);document.documentElement.removeAttribute('data-intro-boot')"></script>
-<script src="./factory-coach.js?v=1.1.30" defer></script>
-<script src="./workspace-ui.js?v=1.1.30" defer></script>
-<script src="./logistics.js?v=1.1.30" defer></script>
-<script src="./focus-mode.js?v=1.1.30" defer></script>
+<script src="sync/cloud-sync.js?v=1.1.31" defer></script>
+<script src="./journal.js?v=1.1.31" defer></script>
+<script src="./quick-add.js?v=1.1.31" defer></script>
+<script src="./ratio-flow.js?v=1.1.31" defer></script>
+<script src="./recipe-ratios.js?v=1.1.31" defer></script>
+<script src="./common-ratios.js?v=1.1.31" defer></script>
+<script src="./projects.js?v=1.1.31" defer></script><script src="./project-export.js?v=1.1.31" defer></script>
+<script src="./machine-upgrades.js?v=1.1.31" defer></script>
+<script src="./factory-reset.js?v=1.1.31" defer></script>
+<script src="./factory-onboarding.js?v=1.1.31" defer></script>
+<script src="./factory-milestones.js?v=1.1.31" defer></script>
+<script src="./sensory-feedback.js?v=1.1.31" defer></script><script src="./startup-intro.js?v=1.1.31" defer onerror="window.NauvisSkipStartupIntro=true;clearTimeout(window.NauvisIntroBootTimer);document.documentElement.removeAttribute('data-intro-boot')"></script>
+<script src="./factory-coach.js?v=1.1.31" defer></script>
+<script src="./workspace-ui.js?v=1.1.31" defer></script>
+<script src="./logistics.js?v=1.1.31" defer></script>
+<script src="./focus-mode.js?v=1.1.31" defer></script>
 <script>if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));</script>
 </body>
 </html>

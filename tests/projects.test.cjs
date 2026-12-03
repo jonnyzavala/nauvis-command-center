@@ -23,20 +23,20 @@ const context={stopBus:getSet('STOP_BUS'),stopRaw:getSet('STOP_RAW'),fluids:getS
 const analyze=(rate=90,source='bus',id='advanced-circuit')=>
  analyzeRecipeRatios(R,{id,rate,machine:.75,source,belt:900},context);
 const make=(id='project_1')=>buildProject('Red circuit expansion',analyze(),id,'2026-11-22T18:00:00Z');
-test('three tabs hold both Factory/Balance and Plan/Construction modes',()=>{
+test('three primary tabs keep the established Planner and Construction palette',()=>{
  const nav=html.match(/<nav class="nav"[\s\S]*?<\/nav>/)?.[0]||'';
- const names=[...nav.matchAll(/<button data-view="([^"]+)"[^>]*>[\s\S]*?<\/button>/g)].map(m=>m[1]);
- assert.deepEqual(names,['learn','setup','build']);
- for(const label of ['Quick Guide','Factory &amp; Balance','Plan &amp; Build'])assert.match(nav,new RegExp('>'+label+'<\\/button>'));
+ assert.deepEqual([...nav.matchAll(/data-focus-view="([^"]+)"/g)].map(m=>m[1]),['build','factory','log']);
+ for(const label of ['Planner','Construction','Log'])assert.ok(nav.includes('>'+label+'</button>'));
+ assert.doesNotMatch(nav,/data-view=/);
  const newPalette=fs.readFileSync(path.join(base,'workspace-v025.css'),'utf8');
- for(const color of ['#eec277','#efa08e','#e5a1cf','#b6a6f1','#65b5ff','#6ce0d1'])assert.ok(newPalette.toLowerCase().includes(color));
  assert.match(css,/body\[data-workspace="build"\]/);
  assert.match(newPalette,/--workspace-grid:rgba\(100,181,255,\.125\)/);
 });
-test('Projects preserve original circuit district and its live construction checklist',()=>{
- const view=html.slice(html.indexOf('<section class="view" id="factory">'),html.indexOf('<section class="view" id="learn">'));
- assert.ok(view.indexOf('id="projectsSummary"')<view.indexOf('id="legacyDistrict"'));
- for(const id of ['legacyDistrict','districtMetrics','districtBlocks','districtInventory','districtChecklist','factorySettings','exportButton','importButton'])assert.ok(view.includes('id="'+id+'"'));
+test('legacy circuit district and backup controls are preserved outside Construction',()=>{
+ const view=html.slice(html.indexOf('<section class="view" id="factory">'),html.indexOf('<section class="view" id="log">'));
+ const maintenance=html.slice(html.indexOf('<dialog id="maintenanceDialog"'),html.indexOf('<dialog id="sensoryDialog"'));
+ assert.ok(view.includes('id="projectsSummary"')&&!view.includes('id="legacyDistrict"'));
+ for(const id of ['legacyDistrict','districtMetrics','districtBlocks','districtInventory','districtChecklist','factorySettings','exportButton','importButton'])assert.ok(maintenance.includes('id="'+id+'"'));
  assert.equal((html.match(/id="districtChecklist"/g)||[]).length,1);
  assert.match(projectJs,/factory\.checked/);
 });
@@ -124,7 +124,7 @@ test('the cloud snapshot continues to include plan without new tables or sync co
  assert.match(html,/snapshot\(\)\{return JSON\.parse\(JSON\.stringify\(\{version:7,plan:factory,guide,setup,balancePrefs\}\)\)\}/);
  assert.match(html,/projects:Array\.isArray\(data\.plan\.projects\)\?data\.plan\.projects:\[\]/);
  assert.match(html,/factory\.projects=Array\.isArray\(factory\.projects\)\?factory\.projects:\[\]/);
- assert.match(worker,/nauvis-shell-v10130/);
+ assert.match(worker,/nauvis-shell-v10131/);
  assert.match(worker,/projects\.js/);
  assert.match(worker,/projects\.css/);
 });

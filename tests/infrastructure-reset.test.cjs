@@ -119,7 +119,8 @@ test('reset requires current backup, saved-file acknowledgment, and exact typed 
  assert.doesNotMatch(resetUI,/NauvisJournal\?\.record|localStorage\.clear/);
 });
 test('no live infrastructure ledger or deployment entry controls; legacy records retained for backup',()=>{
- assert.equal((html.match(/<button data-view=/g)||[]).length,3);
+ assert.equal((html.match(/data-focus-view="(?:build|factory|log)"/g)||[]).length>=3,true);
+ assert.equal((html.match(/<button data-view=/g)||[]).length,0);
  for(const id of ['setupAssetsPanel','setupAssetRows','setupAssetStats','assetAdd','deploymentDialog','deploymentForm','projectsNewDeployment'])
   assert.ok(!html.includes('id="'+id+'"'),id);
  assert.doesNotMatch(workspaces,/setupAssetsPanel|Placed infrastructure/);
@@ -135,7 +136,7 @@ test('empty defaults do not repopulate historical counts after reload or sync',(
  assert.match(html,/Object\.assign\(setup\.smelt,blankSmelt,data\.setup\.smelt/);
  assert.match(html,/tasks\.length\?complete\/tasks\.length\*100:0/);
  assert.match(html,/window\.NauvisCloudApplying=true/);
- assert.match(sw,/nauvis-shell-v10130/);assert.match(html,/Nauvis Command Center v1\.1\.30/);
+ assert.match(sw,/nauvis-shell-v10131/);assert.match(html,/Nauvis Command Center v1\.1\.31/);
 });
 
 test('Fresh Start removes smelting ownership alongside construction records',()=>{

@@ -18,7 +18,7 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   let w=prep(await loading);
   assert(sawCurtain,'First paint hides app shell while intro script is still loading');
   w.localStorage.setItem('nauvis-focus-mode-v1','full');
-  w=await load('&nauvis-update=1.1.30');
+  w=await load('&nauvis-update=1.1.31');
   assert(w.document.body.dataset.appMode==='focus'&&w.document.querySelector('#build.active')&&!w.document.querySelector('#balance.active'),'Old full-mode preference cannot restore old startup page');
   assert(!w.NauvisIntro.active()&&!w.document.documentElement.hasAttribute('data-intro-boot'),'Update navigation skips intro and leaves no curtain');prep(w);
   w=await load('&recover=1');
@@ -27,6 +27,7 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   if(w.document.querySelector('#factoryOnboardingDialog').open)click(w,'[data-onboard-action="close"]');
   assert(w.NauvisLocal&&w.NauvisLogistics&&w.NauvisRecipeMath&&w.NauvisSensory,'Application and deferred modules initialized');
   assert(w.NauvisFocus.getMode()==='focus'&&w.document.querySelector('#build.active'),'Focus is the default and opens Planner');
+  assert(!w.document.querySelector('#maintenanceDialog').open&&w.document.querySelectorAll('main > .view').length===3&&w.document.querySelectorAll('.nav button').length===3,'First paint has three main workspaces and no legacy mode navigation');
   const initial=JSON.stringify(snap(w));
   click(w,'#sensoryLaunch');click(w,'#previewIntro');
   assert(w.document.querySelector('#nauvisIntro').open&&!w.document.querySelector('#introMark'),'Intro is text only, without a logo');
@@ -137,10 +138,11 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   w.NauvisLocal.apply(JSON.parse(initial));w.activateWorkspace('build');
   click(w,'[data-focus-view="log"]');
   assert(w.document.querySelector('#focusLogHost #journalPanel')&&w.document.querySelectorAll('#journalPanel').length===1,'Log uses original journal, not a copy');
-  click(w,'#sensoryLaunch');w.document.querySelector('#focusModeToggle').closest('details').open=true;click(w,'#focusModeToggle');
-  assert(w.NauvisFocus.getMode()==='full'&&w.document.querySelector('#factory #journalPanel')&&!w.document.querySelector('#sensoryDialog').open,'Maintenance switch restores original journal position and closes settings');
-  click(w,'#sensoryLaunch');w.document.querySelector('#focusModeToggle').closest('details').open=true;click(w,'#focusModeToggle');
-  assert(w.NauvisFocus.getMode()==='focus'&&JSON.stringify(snap(w))===initial,'Mode switches do not modify factory data');
+  click(w,'#sensoryLaunch');w.document.querySelector('#maintenanceLaunch').closest('details').open=true;click(w,'#maintenanceLaunch');
+  assert(w.document.querySelector('#maintenanceDialog').open&&w.document.querySelector('#maintenanceViews #setup.active')&&w.document.querySelector('#focusLogHost #journalPanel')&&!w.document.querySelector('#sensoryDialog').open,'Factory data opens in an isolated maintenance dialog without moving journal');
+  assert(w.document.body.dataset.appMode==='focus'&&w.document.querySelectorAll('main > .view.active').length===1,'Maintenance does not switch the main navigation mode');
+  click(w,'#maintenanceClose');
+  assert(!w.document.querySelector('#maintenanceDialog').open&&w.document.querySelector('#log.active')&&JSON.stringify(snap(w))===initial,'Closing maintenance restores the original workspace without modifying data');
   const beforeSensory=JSON.stringify(snap(w));
   click(w,'#sensoryLaunch');
   assert(w.document.querySelector('#introEnabled')&&w.document.querySelector('#previewIntro'),'Startup controls are available');
@@ -202,7 +204,7 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   assert(snap(w).setup.logisticsDrafts.length===1,'Draft survives browser reload');
   w.NauvisFocus.setMode('focus');
   w.activateWorkspace('logistics');
-  assert(w.document.body.dataset.workspace==='logistics'&&w.NauvisFocus.getMode()==='full'&&!w.document.querySelector('#plannerNetwork'),'Network stays in Full mode only');
+  assert(w.document.body.dataset.workspace==='logistics'&&w.NauvisFocus.getMode()==='focus'&&w.document.querySelector('#maintenanceDialog').open&&!w.document.querySelector('#plannerNetwork'),'Old network remains accessible only in maintenance dialog');
   click(w,'[data-log-mode="drafts"]');
   click(w,'[data-log-draft-open]');
   assert(w.document.querySelectorAll('[data-proposal-field]').length>0,'Saved draft restores editable route plan');
@@ -295,7 +297,7 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
    assert(sync.width<=149&&sync.height<=32&&sound.width>=44,'Compact header retains usable lower buttons at '+width+'px');
   }
   frame.style.width=originalWidth;await new Promise(r=>setTimeout(r,80));
-  assert(w.document.querySelector('#sensoryDialog #focusModeToggle'),'Legacy mode switch is available in settings');
+  assert(!w.document.querySelector('#focusModeToggle')&&w.document.querySelector('#sensoryDialog #maintenanceLaunch'),'Old mode switch removed; data recovery is explicit');
   const goalNode=w.document.querySelector('#build .ratio-flow-final');
   assert(!!goalNode,'Planner goal block exists');
   const selected=w.document.querySelector('#build [data-flow-node][aria-pressed="true"]');if(selected)selected.click();
@@ -350,13 +352,13 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   await new Promise(r=>setTimeout(r,30));
   assert(w.document.querySelector('#setup .factory-milestones').textContent.includes('Factory online'),'Inventory milestone reacts to initial production line');
   assert(w.document.querySelector('#balance .factory-milestones'),'Balance has contextual progress card');
-  click(w,'#factoryOnboardingLaunch');
+  w.activateWorkspace('setup');click(w,'#factoryOnboardingLaunch');
   assert(!w.document.querySelector('#factoryOnboardingDialog').open&&w.NauvisCoach.state().menu,'Existing factory opens nonblocking walkthrough menu');
   assert(w.document.querySelector('#helpWalkthroughContent #nauvisCoach'),'Existing factory walkthrough launcher uses unified help');
   click(w,'#helpTipsTab');
   assert(!w.document.querySelector('#helpTipsContent').hidden&&w.document.querySelector('#helpWalkthroughContent').hidden,'Contextual tips remain available in same panel');
   click(w,'#helpWalkthroughTab');
-  assert(w.document.querySelector('#helpWalkthroughContent #nauvisCoach [data-coach-lesson="setup"]').classList.contains('coach-current'),'Current workspace lesson listed first');
+  assert(!w.document.querySelector('#helpWalkthroughContent #nauvisCoach [data-coach-lesson="setup"]'),'Retired maintenance walkthrough is not advertised');
   click(w,'#nauvisCoach [data-coach-lesson="build"]');
   await new Promise(r=>setTimeout(r,100));
   assert(w.document.querySelector('#build.active')&&w.document.querySelector('#build .ratio-picker.nauvis-coach-target'),'Blueprint walkthrough highlights actual recipe picker');
