@@ -67,6 +67,8 @@ function remember(){try{localStorage.setItem(seenKey,'1')}catch{}}
 function defaults(s){return {mode:'',belt:s.guide.belt||900,furnace:s.setup.smelt?.furnaceSpeed||2,machine:[.75,1.25].includes(s.guide.machine)?s.guide.machine:.75,goal:'',rate:30,source:'bus',smelt:{},oil:{},lines:[]}}
 function open(reason='manual'){
  if(dialog.open)return;
+ // Leave recovery before starting the main-app tour or onboarding modal.
+ root.NauvisFocus?.setMode?.('focus');
  baseline=root.NauvisLocal?.snapshot?.();if(!baseline)return;
  tourOnly=!emptyFactory(baseline);config=defaults(baseline);step=0;tourIndex=0;notice='';
  remember();if(tourOnly&&root.NauvisCoach){root.NauvisCoach.openMenu();return}render();dialog.showModal();
