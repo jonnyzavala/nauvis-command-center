@@ -106,9 +106,8 @@ function onActivate(view){
  refresh(view);root.NauvisJournal?.render?.();
 }
 function init(){
- for(const id of ['build','factory'])makeModeSwitch(id);
- for(const id of ['setup','balance','logistics'])makeFactoryModeSwitch(id);
- ids.forEach(injectOverview);
+ // Main workspaces no longer instantiate duplicate overview or mode-switch UI.
+ // Keep fold/jump helpers for explicit legacy record recovery.
  initFolds();
  root.NauvisWorkspace={onActivate,refresh,jump,lastPlanMode:()=>lastPlanMode,lastFactoryMode:()=>lastFactoryMode};
  refresh();root.NauvisJournal?.render?.();
