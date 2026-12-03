@@ -55,8 +55,8 @@ function clear(){clearHighlight();if(wait!==null){clearTimeout(wait);wait=null}c
 function close(){clear()}
 function header(kicker,title,body){return '<div class="coach-head"><div><small>'+esc(kicker)+'</small><strong>'+esc(title)+'</strong></div><button type="button" data-coach-action="close" aria-label="Close walkthrough">×</button></div><p>'+esc(body)+'</p>'}
 function menuHTML(){
- const here=document.body.dataset.workspace,keys=root.NauvisFocus?.getMode?.()==='focus'?['build','factory','log','setup','balance','learn','logistics']:lessonKeys(),order=[here,...keys.filter(k=>k!==here)].filter(k=>lessons[k]);
- return '<div class="help-training-intro"><strong>Hands-on walkthroughs</strong><p>Follow real controls at your own pace. No sample inventory is added.</p></div><div class="coach-menu">'+order.map(k=>'<button type="button" data-coach-lesson="'+k+'" '+(k===here?'class="coach-current"':'')+'><strong>'+esc(lessons[k].name)+'</strong><small>'+esc(k===here?'Current workspace':root.NauvisFocus?.getMode?.()==='focus'&&['setup','balance','learn','logistics'].includes(k)?'Full mode · advanced':seen[k]?'Replay walkthrough':'Guided example')+'</small></button>').join('')+'</div>';
+ const here=document.body.dataset.workspace,keys=['build','factory','log'],order=[here,...keys.filter(k=>k!==here)].filter(k=>keys.includes(k)&&lessons[k]);
+ return '<div class="help-training-intro"><strong>Hands-on walkthroughs</strong><p>Follow real controls at your own pace. No sample inventory is added.</p></div><div class="coach-menu">'+order.map(k=>'<button type="button" data-coach-lesson="'+k+'" '+(k===here?'class="coach-current"':'')+'><strong>'+esc(lessons[k].name)+'</strong><small>'+esc(k===here?'Current workspace':seen[k]?'Replay walkthrough':'Guided example')+'</small></button>').join('')+'</div>';
 }
 function mountMenu(host){
  if(!host)return;
