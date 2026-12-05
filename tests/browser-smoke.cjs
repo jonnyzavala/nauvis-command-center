@@ -18,7 +18,7 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   let w=prep(await loading);
   assert(sawCurtain,'First paint hides app shell while intro script is still loading');
   w.localStorage.setItem('nauvis-focus-mode-v1','full');
-  w=await load('&nauvis-update=1.1.32');
+  w=await load('&nauvis-update=1.1.33');
   assert(w.document.body.dataset.appMode==='focus'&&w.document.querySelector('#build.active')&&!w.document.querySelector('#balance.active'),'Old full-mode preference cannot restore old startup page');
   assert(!w.NauvisIntro.active()&&!w.document.documentElement.hasAttribute('data-intro-boot'),'Update navigation skips intro and leaves no curtain');prep(w);
   w=await load('&recover=1');
@@ -428,6 +428,35 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   assert(bars.length===4&&w.document.querySelector('#build [data-compare-bars]').textContent.includes('1,800/min'),'Four visual comparisons use common machine count');
   assert(JSON.stringify(polishBefore.setup)===JSON.stringify(snap(w).setup)&&JSON.stringify(polishBefore.plan.projects)===JSON.stringify(snap(w).plan.projects),'Upgrade comparisons and picker do not change construction or actual counts');
   assert(w.document.documentElement.scrollWidth-w.innerWidth<=3,'Comparison fits mobile layout');
+  // Planetary visuals and existing district-plan persistence.
+  const beforeFCC=snap(w);
+  click(w,'#build [data-fcc-planet="Vulcanus"]');
+  assert(w.document.querySelector('#build [data-fcc-planner-world="vulcanus"]')&&w.document.querySelector('#build .fcc-world-brief').textContent.includes('VOLCANIC INDUSTRY'),'Vulcanus has a distinct active planner theme');
+  w.document.querySelector('#build .ratio-recipe-search').open=true;
+  assert(w.document.querySelector('#build [data-recipe-pick="tungsten-plate"]'),'Vulcanus quick picks prioritize local recipes');
+  click(w,'#build [data-fcc-planet="Nauvis"]');
+  assert(w.document.querySelector('#build [data-fcc-planner-world="nauvis"]'),'Nauvis restores its own visual identity');
+  w.activateWorkspace('factory',true);
+  click(w,'#fccDistrictPlans [data-fcc-vulcanus]');
+  click(w,'#fccDistrictPlans [data-fcc-validate]');
+  assert(w.document.querySelector('#fccDistrictPlans [data-fcc-preview-visual] .fcc-command-map')&&w.document.querySelectorAll('#fccDistrictPlans [data-fcc-preview-visual] .fcc-map-node').length===10,'Vulcanus import previews all ten districts visually');
+  click(w,'#fccDistrictPlans [data-fcc-save]');
+  const fcc='#fccDistrictPlans .fcc-plan';
+  assert(w.document.querySelector(fcc+'[data-fcc-world="vulcanus"]')&&w.document.querySelectorAll(fcc+' .fcc-map-node').length===10,'Saved district plan retains Vulcanus styling and district map');
+  click(w,fcc+' [data-fcc-select][data-d="5"]');
+  assert(w.document.querySelector(fcc+' .fcc-district-title').textContent.includes('Tungsten')&&w.document.querySelectorAll(fcc+' .fcc-task').length===7,'Selecting a district focuses its own build checklist');
+  assert(w.document.querySelectorAll(fcc+' .fcc-task:first-child .fcc-machine-block.is-built').length===8,'Eight completed carbide machines are visible as eight blocks');
+  set(w,fcc+' [data-fcc-slider][data-r="1"]','5','input');
+  assert(w.document.querySelectorAll(fcc+' .fcc-task:nth-child(2) .fcc-machine-block.is-built').length===5,'Moving the slider previews filled machine blocks');
+  set(w,fcc+' [data-fcc-slider][data-r="1"]','5');
+  assert(snap(w).plan.fccDistrictPlans[0].districts[5].rows[1].built===5,'Visual construction slider persists exact machine count');
+  click(w,fcc+' [data-fcc-step][data-r="1"][data-step="1"]');
+  assert(snap(w).plan.fccDistrictPlans[0].districts[5].rows[1].built===6,'Machine plus button adds one without altering targets');
+  w.document.querySelector(fcc+' .fcc-bus').open=true;
+  assert(w.document.querySelectorAll(fcc+' .fcc-cross-cell').length===36&&w.document.querySelectorAll(fcc+' .fcc-cross-cell.belt').length===12&&w.document.querySelectorAll(fcc+' .fcc-cross-cell.pipe').length===5,'Bus visualization draws exact lanes and gaps');
+  await new Promise(r=>w.requestAnimationFrame(()=>w.requestAnimationFrame(r)));
+  assert(w.document.documentElement.scrollWidth-w.innerWidth<=3,'Planetary command screen fits mobile width');
+  assert(JSON.stringify(beforeFCC.setup)===JSON.stringify(snap(w).setup)&&JSON.stringify(beforeFCC.plan.projects)===JSON.stringify(snap(w).plan.projects),'Visual district tracking leaves legacy inventory and projects unchanged');
   await fetch('/__result',{method:'POST',body:JSON.stringify({ok:true,checks})});
  }catch(err){await fetch('/__result',{method:'POST',body:JSON.stringify({ok:false,error:err.stack||String(err),checks})})}
 })();

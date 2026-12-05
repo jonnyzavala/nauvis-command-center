@@ -30,3 +30,107 @@
 .fcc-mode-buttons{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .fcc-mode-buttons button{flex:1;padding:8px 10px;border:1px solid #3f6487;border-radius:8px;color:inherit;background:#13283c;font:inherit;font-size:13px}
 .fcc-mode-buttons button[aria-pressed=true]{border-color:#75b9fa;background:#214c79}
+
+/* Planetary identity and construction command map. Color remains scoped to the planet surface. */
+.fcc-planet-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:7px 0 11px}
+.fcc-planet-switch button{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;text-align:left;gap:9px;min-width:0;padding:10px 8px;border:1px solid #36536f;border-radius:12px;background:#122334;color:#d7e5ec;font:inherit}
+.fcc-planet-switch button[data-fcc-planet=Vulcanus]{--world:#ffad68;--orb:#de7040;--shadow:#39191d;--orb-hi:#ffce8a;background:linear-gradient(140deg,#34241f,#1e1b24);border-color:#755341}
+.fcc-planet-switch button[data-fcc-planet=Nauvis]{--world:#8cc8ff;--orb:#428d70;--shadow:#193a46;--orb-hi:#9cd7a0}
+.fcc-planet-switch button[aria-pressed=true]{border-color:var(--world);box-shadow:inset 0 0 16px color-mix(in srgb,var(--world) 15%,transparent),0 0 10px color-mix(in srgb,var(--world) 14%,transparent)}
+.fcc-planet-switch button[aria-pressed=true]::after{content:"";position:absolute;right:7px;top:7px;width:6px;height:6px;border-radius:50%;background:var(--world);box-shadow:0 0 6px var(--world)}
+.fcc-planet-switch .fcc-planet-label{min-width:0;display:grid;gap:2px}
+.fcc-planet-switch b{font-size:14px;letter-spacing:.04em;color:var(--world)}
+.fcc-planet-switch small{font-size:10px;line-height:1.25;color:#bdcbd4}
+.fcc-orb{flex:none;width:47px;aspect-ratio:1;border-radius:50%;background:radial-gradient(ellipse at 35% 22%,var(--orb-hi,#a5e1af),transparent 45%),repeating-linear-gradient(147deg,transparent 0 8px,#10151e66 9px 12px,transparent 13px 20px),radial-gradient(circle at 31% 25%,var(--orb,#538f73),var(--shadow,#152f3a) 80%);box-shadow:inset -8px -6px 12px #080d14bb,0 0 15px color-mix(in srgb,var(--world,#7dd1e1) 24%,transparent);border:1px solid color-mix(in srgb,var(--world,#7dd1e1) 45%,transparent)}
+[data-fcc-planner-world=vulcanus] .ratio-content{--fcc-world:#ffb06e;background:radial-gradient(ellipse at 20% 0,#6c352523,transparent 60%),linear-gradient(135deg,#34231f44,#111b2844);border-radius:12px}
+[data-fcc-planner-world=vulcanus] .fcc-mode-buttons button[aria-pressed=true]{border-color:#f3a46e;background:#653f2b}
+[data-fcc-planner-world=vulcanus] .ratio-picker{border-color:#815c47}
+[data-fcc-planner-world=vulcanus] .ratio-header-title{color:#ffb47c}
+[data-fcc-planner-world=vulcanus] .ratio-header-icon{color:#ffb47c}
+.fcc-world-brief{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:0 0 8px;padding:7px 9px;border:1px solid #35556e;border-radius:9px;background:#142537;font-size:11px;color:#aaccdd}
+[data-fcc-planner-world=vulcanus] .fcc-world-brief{border-color:#78523b;background:#352820;color:#ffd1a2}
+.fcc-world-brief b{font-size:12px;letter-spacing:.06em}
+#fccDistrictPlans .fcc-plan{--world:#86baf4;--orb:#477e78;--orb-hi:#a4d6a7;--shadow:#183345;--map-base:#122637;--map-line:#355269;--fcc-accent:#71cdbc;padding:10px;gap:10px;background:linear-gradient(150deg,#152836,#101d28)}
+#fccDistrictPlans .fcc-plan[data-fcc-world=vulcanus]{--world:#ffad68;--orb:#d76e3e;--orb-hi:#ffd395;--shadow:#3d171e;--map-base:#2a201e;--map-line:#634535;--fcc-accent:#ffa269;background:radial-gradient(ellipse at 12% 0,#6030216b,transparent 48%),linear-gradient(140deg,#30221f,#151e28 72%);border-color:#825a40}
+#fccDistrictPlans .fcc-plan[data-fcc-world=frontier]{--world:#c9a2ff;--orb:#8364b4;--orb-hi:#ddd0f6;--shadow:#28213e}
+#fccDistrictPlans .fcc-planet-hero{display:flex;align-items:center;gap:11px;padding:8px 0}
+#fccDistrictPlans .fcc-planet-hero .fcc-orb{width:57px}
+#fccDistrictPlans .fcc-planet-title{flex:1;min-width:0;display:grid;gap:3px}
+#fccDistrictPlans .fcc-planet-title>small:first-child{color:var(--world);font-size:9px;font-weight:700;letter-spacing:.1em}
+#fccDistrictPlans .fcc-planet-title h3{font-size:17px;line-height:1.15;overflow-wrap:anywhere}
+#fccDistrictPlans .fcc-ring{position:relative;isolation:isolate;flex:none;display:grid;place-content:center;text-align:center;width:66px;height:66px;border-radius:50%;background:conic-gradient(var(--world) var(--pct),#36434b 0)}
+#fccDistrictPlans .fcc-ring::before{content:"";position:absolute;inset:5px;border-radius:50%;background:#1b252b;z-index:-1}
+#fccDistrictPlans .fcc-ring b{font-size:20px;color:var(--world);line-height:1.1}
+#fccDistrictPlans .fcc-ring small{font-size:8px;letter-spacing:.06em}
+#fccDistrictPlans .fcc-map-heading{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+#fccDistrictPlans .fcc-map-heading b{font-size:10px;letter-spacing:.1em;color:var(--world)}
+#fccDistrictPlans .fcc-command-map{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:8px;background-color:var(--map-base);background-image:linear-gradient(var(--map-line) 1px,transparent 1px),linear-gradient(90deg,var(--map-line) 1px,transparent 1px);background-size:18px 18px;border:1px solid var(--map-line);border-radius:12px}
+#fccDistrictPlans .fcc-map-node{position:relative;display:grid;gap:4px;align-content:start;min-width:0;min-height:84px;text-align:left;padding:8px;background:linear-gradient(150deg,color-mix(in srgb,var(--district) 15%,#17232d),#151f28);border:1px solid color-mix(in srgb,var(--district) 50%,#23333d);box-shadow:inset 0 1px 0 #ffffff0c;color:#e6edf2}
+#fccDistrictPlans .fcc-map-node[aria-pressed=true]{border-color:var(--district);box-shadow:inset 0 0 0 1px var(--district),0 0 10px color-mix(in srgb,var(--district) 27%,transparent)}
+#fccDistrictPlans .fcc-node-top{display:flex;align-items:center;justify-content:space-between;gap:5px}
+#fccDistrictPlans .fcc-node-top b{color:var(--district);font-size:20px;font-variant-numeric:tabular-nums}
+#fccDistrictPlans .fcc-map-node>strong{font-size:12px;line-height:1.2;overflow-wrap:anywhere}
+#fccDistrictPlans .fcc-map-node .fcc-track{height:5px}
+#fccDistrictPlans .fcc-map-node .fcc-track span,#fccDistrictPlans .fcc-active-district>.fcc-track span{background:var(--district)}
+#fccDistrictPlans .fcc-map-node.is-complete .fcc-node-top b{color:#85d8a6}
+#fccDistrictPlans .fcc-map-node.is-complete .fcc-node-top b::before{content:"✓ ";font-size:12px}
+#fccDistrictPlans .fcc-map-node small{font-size:9px}
+#fccDistrictPlans .fcc-active-district{display:grid;gap:7px;padding:9px;border:1px solid color-mix(in srgb,var(--district) 55%,#30434d);border-radius:11px;background:#111d26a8;min-width:0}
+#fccDistrictPlans .fcc-district-title{display:flex;align-items:center;gap:8px}
+#fccDistrictPlans .fcc-district-title>div{flex:1;min-width:0}
+#fccDistrictPlans .fcc-district-title small{font-size:9px;letter-spacing:.06em}
+#fccDistrictPlans .fcc-district-title h3{font-size:16px;color:var(--district)}
+#fccDistrictPlans .fcc-district-title>strong{font-size:24px;color:var(--district)}
+#fccDistrictPlans .fcc-task-grid{display:grid;gap:7px;grid-template-columns:minmax(0,1fr)}
+#fccDistrictPlans .fcc-task{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:9px;border:1px solid #37505a;background:linear-gradient(145deg,#243440,#18252e);border-radius:9px}
+#fccDistrictPlans .fcc-task[data-fcc-done=true]{border-color:#527e65;background:linear-gradient(145deg,#254039,#182b2b)}
+#fccDistrictPlans .fcc-task-top{grid-column:auto;gap:7px}
+#fccDistrictPlans .fcc-task-top>.item-icon{flex:none}
+#fccDistrictPlans .fcc-task-name{flex:1;min-width:0}
+#fccDistrictPlans .fcc-task-name>b{display:block;overflow-wrap:anywhere;font-size:13px}
+#fccDistrictPlans .fcc-task-name small{display:flex;align-items:center;gap:4px;font-size:10px}
+#fccDistrictPlans .fcc-task-top>strong{font-size:22px;color:var(--district);font-variant-numeric:tabular-nums}
+#fccDistrictPlans .fcc-task-top>strong span{font-size:12px;color:#98b0bf}
+#fccDistrictPlans .fcc-task[data-fcc-done=true] .fcc-task-top>strong{color:#81d7a4}
+#fccDistrictPlans .fcc-destinations{display:flex;gap:4px;flex-wrap:wrap}
+#fccDistrictPlans .fcc-destination{font-size:10px;border:1px solid currentColor;border-radius:5px;padding:2px 5px;background:#111d25;overflow-wrap:anywhere}
+#fccDistrictPlans .fcc-destination-bus{color:#84baff}
+#fccDistrictPlans .fcc-destination-pipe{color:#66d3e9}
+#fccDistrictPlans .fcc-destination-mall{color:#ff9b91}
+#fccDistrictPlans .fcc-destination-export{color:#c8a6ff}
+#fccDistrictPlans .fcc-destination-local{color:#87d5a2}
+#fccDistrictPlans .fcc-unit-blocks{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}
+#fccDistrictPlans .fcc-machine-block{height:13px;position:relative;overflow:hidden;border:1px solid #536874;border-radius:3px;background:#101b24}
+#fccDistrictPlans .fcc-machine-block::before{content:"";position:absolute;inset:2px;background:linear-gradient(90deg,var(--district) var(--fill),#283b46 0);border-radius:1px;opacity:.9}
+#fccDistrictPlans .fcc-machine-block i{position:absolute;inset:4px 4px 3px;border-top:1px solid #e5edf33a;border-bottom:1px solid #101c2855}
+#fccDistrictPlans .fcc-machine-block.is-built{border-color:#90d6b5;background:#3a6955}
+#fccDistrictPlans .fcc-machine-block.is-built::before{background:#80d4a5}
+#fccDistrictPlans .fcc-block-key{font-size:9px;margin-top:3px}
+#fccDistrictPlans .fcc-task-controls{display:grid;grid-template-columns:28px minmax(0,1fr) 28px auto;gap:5px;align-items:center}
+#fccDistrictPlans .fcc-task-controls button{padding:4px;font-size:16px;line-height:1.2;min-height:27px}
+#fccDistrictPlans .fcc-task-controls input[type=range]{margin:0;accent-color:var(--district)}
+#fccDistrictPlans .fcc-bus{border-color:var(--map-line);background:#14232c91}
+#fccDistrictPlans .fcc-bus summary{color:var(--world);font-size:11px;letter-spacing:.05em}
+#fccDistrictPlans .fcc-bus-cross{display:grid;grid-template-columns:repeat(var(--cells),minmax(0,1fr));height:54px;gap:1px;padding:5px;margin:8px 0;background:#101a22;border:1px solid #37505f;border-radius:6px}
+#fccDistrictPlans .fcc-cross-cell{min-width:0;border-radius:1px}
+#fccDistrictPlans .fcc-cross-cell.gap{background:#26333d80}
+#fccDistrictPlans .fcc-cross-cell.pipe{background:repeating-linear-gradient(0deg,var(--lane) 0 5px,#1c2f37 5px 7px,var(--lane) 7px 12px)}
+#fccDistrictPlans .fcc-cross-cell.belt{background:repeating-linear-gradient(0deg,var(--lane) 0 3px,#24416a 3px 8px);border:1px solid #4e78ac}
+#fccDistrictPlans .fcc-lane{display:grid;gap:4px;flex:1;min-width:0;text-align:center}
+#fccDistrictPlans .fcc-lane>small{font-size:10px;line-height:1.2;overflow-wrap:anywhere}
+#fccDistrictPlans .fcc-lane-art{display:flex;position:relative;align-items:center;justify-content:center;flex-direction:column;gap:3px;min-height:45px;border-radius:5px;margin:2px auto;width:min(100%,38px)}
+#fccDistrictPlans .fcc-pipe-art{background:repeating-linear-gradient(0deg,var(--lane) 0 9px,#203441 9px 12px);border:1px solid var(--lane);width:min(100%,23px);box-shadow:inset -5px 0 4px #10161c55}
+#fccDistrictPlans .fcc-belt-art{background:#1d3d64;border:1px solid #6891c1}
+#fccDistrictPlans .fcc-belt-art i{display:block;width:65%;height:7px;border-left:5px solid var(--lane);border-right:5px solid var(--lane);border-bottom:2px solid #799dc6;transform:skewY(-6deg)}
+#fccDistrictPlans .fcc-json-source textarea{margin-top:7px}
+#fccDistrictPlans .fcc-plan-tools{border-top:1px solid var(--map-line);padding-top:5px}
+@media(min-width:700px){#fccDistrictPlans .fcc-command-map{grid-template-columns:repeat(4,minmax(0,1fr))}#fccDistrictPlans .fcc-task-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:390px){.fcc-planet-switch .fcc-orb{width:34px}#fccDistrictPlans .fcc-planet-hero .fcc-orb{width:43px}#fccDistrictPlans .fcc-ring{width:56px;height:56px}#fccDistrictPlans .fcc-ring b{font-size:17px}#fccDistrictPlans .fcc-planet-title h3{font-size:14px}#fccDistrictPlans .fcc-task-controls{grid-template-columns:25px minmax(0,1fr) 25px auto}}
+
+/* Keep the primary production flow above the mobile fold. */
+.fcc-planet-switch{margin:4px 0 5px;gap:6px}
+.fcc-planet-switch button{padding:5px 8px;gap:7px}
+.fcc-planet-switch .fcc-orb{width:32px}
+.fcc-world-brief{padding:4px 7px;margin:0 0 4px;font-size:10px;gap:3px}
+.fcc-world-brief b{font-size:10px}
+[data-fcc-planner-world=nauvis] .fcc-world-brief{display:none}
