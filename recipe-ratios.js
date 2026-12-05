@@ -199,6 +199,7 @@ let recipes=R,contexts=baseContexts,planet='Nauvis',mode='output',machineCount=1
 function setPlanet(p){planet=p;const m=root.FCCSpaceAge.model(R,baseContexts,p);recipes=m.recipes;contexts=m.contexts;}
 function syncRate(){if(mode==='machines')state.rate=machineTarget(recipes,state,machineCount);}
 let recipeFilter='',recipeCategory='all',laneRounded=false,laneArray=null,laneOpen=false,upgradeCount=null;
+const vulcanusRecipes=['tungsten-carbide','tungsten-plate','molten-iron','molten-copper','metallurgic-science-pack','foundry','big-mining-drill','carbon','electric-engine-unit','engine-unit','steel-plate','low-density-structure'];
 const commonRecipes=['electronic-circuit','advanced-circuit','processing-unit','low-density-structure','rocket-fuel','uranium-fuel-cell','iron-plate','copper-plate','plastic-bar','battery','automation-science-pack','chemical-science-pack'];
 const recentKey='nauvis-recent-recipes-v1';let recentRecipes=[];
 try{const list=JSON.parse(localStorage.getItem(recentKey)||'[]');if(Array.isArray(list))recentRecipes=[...new Set(list.filter(x=>typeof x==='string'&&recipes[x]))].slice(0,8)}catch{}
@@ -223,7 +224,7 @@ function recipeResults(){
  const matches=matchingRecipes(),quick=!recipeFilter&&recipeCategory==='all';
  const buttons=ids=>'<div class="recipe-result-grid">'+ids.map(id=>'<button type="button" data-recipe-pick="'+escape(id)+'" aria-pressed="'+(id===state.id)+'">'+itemGlyph(id,25)+'<span>'+escape(recipes[id][0])+'</span></button>').join('')+'</div>';
  if(quick){
-  const recents=recentRecipes.filter(id=>recipes[id]),common=commonRecipes.filter(id=>recipes[id]&&!recents.includes(id));
+  const recents=recentRecipes.filter(id=>recipes[id]),common=(planet==='Vulcanus'?vulcanusRecipes:commonRecipes).filter(id=>recipes[id]&&!recents.includes(id));
   return (recents.length?'<div class="recipe-result-count">RECENT</div>'+buttons(recents):'')+
    '<div class="recipe-result-count">COMMON RECIPES</div>'+buttons(common)+
    '<button type="button" data-recipe-show-all>Browse all '+matches.length+' recipes →</button>';
@@ -282,7 +283,7 @@ function buildView(result,card){
   '<div class="ratio-field"><label for="'+id('beaconSpeed')+'">Effective beacon speed bonus (%)</label><input data-ratio-field="beaconSpeed" id="'+id('beaconSpeed')+'" type="number" inputmode="decimal" min="0" max="300" step="1" value="'+state.beaconSpeed+'"></div></div>'+
   '<p class="ratio-advanced-note">Use the actual additive speed bonus contributed by beacons, not the number of beacons. Factorio 2.0 beacon transmission has diminishing returns. Machine quality changes crafting speed, not the quality of products. Generic furnaces are held at 2× speed without module assumptions.</p></div></details>';
  const modeButtons='<div class="fcc-mode-buttons"><button type="button" data-fcc-mode="output" aria-pressed="'+(mode==='output')+'">Production goal</button><button type="button" data-fcc-mode="machines" aria-pressed="'+(mode==='machines')+'">Machine count</button></div>';
- const planetButtons='<div class="fcc-mode-buttons"><button type="button" data-fcc-planet="Nauvis" aria-pressed="'+(planet==='Nauvis')+'">Nauvis / standard</button><button type="button" data-fcc-planet="Vulcanus" aria-pressed="'+(planet==='Vulcanus')+'">Vulcanus casting</button></div>';
+ const planetButtons='<div class="fcc-planet-switch" role="group" aria-label="Planet recipe model"><button type="button" data-fcc-planet="Nauvis" aria-pressed="'+(planet==='Nauvis')+'"><span class="fcc-orb" aria-hidden="true"></span><span class="fcc-planet-label"><b>NAUVIS</b><small>Standard industry</small></span></button><button type="button" data-fcc-planet="Vulcanus" aria-pressed="'+(planet==='Vulcanus')+'"><span class="fcc-orb" aria-hidden="true"></span><span class="fcc-planet-label"><b>VULCANUS</b><small>Lava &amp; heavy industry</small></span></button></div><div class="fcc-world-brief">'+(planet==='Vulcanus'?'<b>VOLCANIC INDUSTRY</b><span>Foundry · 4× speed · +50% base productivity</span>':'<b>HOMEWORLD INDUSTRY</b><span>Ore · smelting · standard recipes</span>')+'</div>';
  const fieldset=planetButtons+modeButtons+'<div class="ratio-picker ratio-primary-controls"><div class="ratio-fields ratio-primary-fields">'+
     '<div class="ratio-field ratio-recipe-field"><label>Recipe</label><details class="ratio-recipe-search"><summary>'+itemGlyph(state.id,25)+'<span>'+escape(recipes[state.id][0])+'</span><span aria-hidden="true">⌄</span></summary><div class="ratio-search-fields"><input id="'+id('search')+'" data-ratio-search type="search" aria-label="Find recipe" placeholder="Search recipes…" value="'+escape(recipeFilter)+'" autocomplete="off"><select data-recipe-filter aria-label="Recipe category">'+select([['all','Quick picks'],['browse','All recipes'],...RECIPE_GROUPS.map(g=>[g,g])],recipeCategory)+'</select><div data-recipe-results>'+recipeResults()+'</div></div></details><select hidden id="'+id('id')+'" data-ratio-field="id" aria-label="Selected recipe">'+groupedOptions()+'</select></div>'+
     (mode==='machines'?'<div class="ratio-field"><label for="'+id('machines')+'">Final machine count</label><input id="'+id('machines')+'" data-fcc-machine-count type="number" inputmode="numeric" min="1" max="10000" step="1" value="'+machineCount+'"><small>'+number(result.rate)+'/min rated output</small></div>':'<div class="ratio-field"><label for="'+id('rate')+'">Output / min</label><input id="'+id('rate')+'" data-ratio-field="rate" type="number" inputmode="decimal" min="0" max="25000" step="0.1" value="'+state.rate+'"></div>')+'</div></div>'+
@@ -329,6 +330,7 @@ function buildView(result,card){
 function renderCard(card){
  if(!card.open)return;
  const target=card.querySelector('.ratio-content');
+ card.dataset.fccPlannerWorld=planet==='Vulcanus'?'vulcanus':'nauvis';
  try{
   syncRate();
   const result=analyzeRecipeRatios(recipes,state,contexts);
