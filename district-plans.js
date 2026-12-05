@@ -29,12 +29,89 @@ function fromResult(result,planet='Nauvis'){
  const machineName=k=>({asm:result.machine===1.25?'Assembler 3':'Assembler 2',chem:'Chemical plant',foundry:'Foundry',furnace:'Furnace (choose tier)'})[k]||k;
  return normalize({format:FORMAT,version:VERSION,id:uid(),name:result.name+' · '+result.rate.toLocaleString(undefined,{maximumFractionDigits:2})+'/min',planet,notes:'Generated from Planner. Rated machine counts assume selected modules, quality and beacon profile; edit destinations to match your layout. This checklist is independent of legacy actual inventory.',districts:[{name:'Production chain',rows:result.entries.map(e=>({product:e.name,machine:machineName(e.kind),target:e.count,built:0,destination:e.key===result.id?'MALL / BUS · choose destination':'LOCAL · Next recipe'}))}]});
 }
-if(typeof module==='object'&&module.exports)module.exports={normalize,progress,completion,busWidth,fromResult};
+
+/* Logical supply routes from the agreed Vulcanus layout, never a claim about physical belt routing.
+   Other district plans can express links by naming their receiving district in row destinations. */
+const VULCANUS_ROUTES=[
+ ['Foundation & extraction','Petrochemicals','Coal, water'],
+ ['Foundation & extraction','Metallurgy & casting','Lava'],
+ ['Foundation & extraction','Fluid bus','Water, sulfuric acid'],
+ ['Mining expansion','Petrochemicals','Coal'],
+ ['Mining expansion','Solid bus','Calcite'],
+ ['Mining expansion','Tungsten & heavy industry','Tungsten ore'],
+ ['Petrochemicals','Solid bus','Plastic, carbon'],
+ ['Petrochemicals','Fluid bus','Lubricant'],
+ ['Metallurgy & casting','Solid bus','Plates, steel, gears'],
+ ['Metallurgy & casting','Fluid bus','Molten metals'],
+ ['Solid bus','Electronics','Plates, plastic'],
+ ['Solid bus','Tungsten & heavy industry','Carbon, metals'],
+ ['Fluid bus','Tungsten & heavy industry','Lubricant'],
+ ['Solid bus','Transport mall','Plates, gears'],
+ ['Electronics','Science & spaceport','Circuits'],
+ ['Tungsten & heavy industry','Science & spaceport','Tungsten plates'],
+ ['Tungsten & heavy industry','Transport mall','Tungsten plates for turbo belts']
+];
+const VULCANUS_LAYERS=[
+ ['Foundation & extraction','Mining expansion'],
+ ['Petrochemicals','Metallurgy & casting'],
+ ['Fluid bus','Solid bus'],
+ ['Electronics','Tungsten & heavy industry'],
+ ['Transport mall','Science & spaceport']
+];
+function districtConnections(p){
+ const byName=new Map(p.districts.map((d,i)=>[d.name.toLowerCase(),i])),links=new Map();
+ const add=(from,to,resource)=>{if(from===undefined||to===undefined||from===to)return;const k=from+':'+to,prior=links.get(k);if(prior){if(!prior.resources.includes(resource))prior.resources.push(resource)}else links.set(k,{from,to,resources:[resource]})};
+ if(p.planet.toLowerCase()==='vulcanus')for(const [from,to,resource] of VULCANUS_ROUTES)add(byName.get(from.toLowerCase()),byName.get(to.toLowerCase()),resource);
+ for(const [i,d] of p.districts.entries())for(const r of d.rows)for(const [name,k] of byName){if(k!==i&&r.destination.toLowerCase().includes(name))add(i,k,r.product)}
+ return [...links.values()];
+}
+function districtLayers(p){
+ const named=p.planet.toLowerCase()==='vulcanus'?VULCANUS_LAYERS.map(layer=>layer.map(name=>p.districts.findIndex(d=>d.name.toLowerCase()===name.toLowerCase())).filter(i=>i>=0)).filter(a=>a.length):[];
+ const used=new Set(named.flat()),remainder=p.districts.map((_,i)=>i).filter(i=>!used.has(i));
+ for(let i=0;i<remainder.length;i+=2)named.push(remainder.slice(i,i+2));
+ return named;
+}
+
+if(typeof module==='object'&&module.exports)module.exports={normalize,progress,completion,busWidth,fromResult,districtConnections,districtLayers};
 if(typeof document==='undefined')return;
 const host=document.getElementById('fccDistrictPlans');if(!host)return;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let preview=null,editing=null;const selected=new Map(),views=new Map(),maps=new Map(),steps=new Map();
-const getView=id=>views.get(id)||'focus',getMap=id=>maps.get(id)||'grid',getStep=id=>steps.get(id)||1;
+let preview=null,editing=null;const selected=new Map(),views=new Map(),maps=new Map();
+const getView=id=>views.get(id)||'focus',getMap=id=>maps.get(id)||'grid';
+const picker=document.getElementById('fccConstructionPicker');
+let choice='arrays',frame=0;try{choice=localStorage.getItem('fcc-construction-choice')||'arrays'}catch{}
+function updateSticky(){
+ frame=0;for(const plan of host.querySelectorAll('.fcc-plan[data-fcc-readonly="false"]')){
+  const sticky=plan.querySelector('.fcc-project-sticky'),hero=plan.querySelector('.fcc-planet-hero');if(!sticky||!hero)continue;
+  const top=parseFloat(root.getComputedStyle(sticky).top)||116;
+  sticky.dataset.fccPinned=String(plan.getClientRects().length>0&&hero.getBoundingClientRect().bottom<=top+1);
+ }
+}
+function scheduleSticky(){if(!frame)frame=root.requestAnimationFrame(updateSticky)}
+root.addEventListener('scroll',scheduleSticky,{passive:true});root.addEventListener('resize',scheduleSticky,{passive:true});
+function refreshHub(){
+ if(!picker)return;const plans=read(),arrays=root.NauvisProjects?.constructionChoices?.()||(Array.isArray(factory.projects)?factory.projects.filter(p=>p?.id&&p.status!=='archived'&&!p.historyHidden&&p.type!=='deployment'&&Array.isArray(p.tasks)&&!p.tasks.some(t=>t.kind==='asset')):[]);
+ const options=['arrays','districts',...arrays.map(p=>'array:'+p.id),...plans.map(p=>'district:'+p.id)];
+ if(!options.includes(choice))choice=choice.startsWith('district:')?'districts':'arrays';
+ picker.innerHTML='<optgroup label="Production arrays"><option value="arrays">All production arrays</option>'+arrays.map(p=>'<option value="array:'+esc(p.id)+'">'+esc(p.name)+'</option>').join('')+'</optgroup><optgroup label="Planet district projects"><option value="districts">District plan tools</option>'+plans.map(p=>'<option value="district:'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.planet)+'</option>').join('')+'</optgroup>';
+ picker.value=choice;
+ const district=choice==='districts'||choice.startsWith('district:');
+ host.hidden=!district;document.getElementById('projectsOverview').hidden=district;
+ const selectedArray=choice.startsWith('array:')?choice.slice(6):null;
+ document.querySelectorAll('#projectsList [data-project-card]').forEach(el=>el.hidden=selectedArray!==null&&el.dataset.projectCard!==selectedArray);
+ const summary=document.getElementById('projectsSummary');if(summary)summary.hidden=selectedArray!==null;
+ for(const plan of host.querySelectorAll('.fcc-plan[data-fcc-readonly="false"]'))plan.hidden=choice!=='district:'+plan.dataset.fccPlanId;
+ const share=document.getElementById('projectsExportAll');if(share)share.hidden=district;
+ const exportDistrict=document.getElementById('fccExportSelected');if(exportDistrict)exportDistrict.hidden=!choice.startsWith('district:');
+ const tools=host.querySelector('.fcc-district-management');if(tools)tools.hidden=choice!=='districts';const editor=host.querySelector('[data-fcc-preview]');if(editor)editor.hidden=choice!=='districts'&&editing!==choice.slice(9);
+ scheduleSticky();scheduleFlow();
+}
+function selectChoice(value){choice=value;try{localStorage.setItem('fcc-construction-choice',choice)}catch{}refreshHub()}
+picker?.addEventListener('change',()=>{selectChoice(picker.value);root.scrollTo?.({top:0,behavior:'instant'})});
+document.getElementById('fccNewDistrict')?.addEventListener('click',()=>open({...template,id:uid()}));
+document.getElementById('fccExportSelected')?.addEventListener('click',()=>{const p=read().find(p=>'district:'+p.id===choice);if(p)download(p)});
+root.FCCConstruction={refresh:refreshHub,select:selectChoice,choice:()=>choice};
+
 const read=()=>{const raw=factory.fccDistrictPlans;return Array.isArray(raw)?raw.flatMap(p=>{try{return [normalize(p)]}catch{return []}}):[]};
 const commit=plans=>{const y=root.scrollY;factory.fccDistrictPlans=plans;save();render();root.scrollTo?.({top:y,behavior:'instant'})};
 const all=p=>p.districts.flatMap(d=>d.rows);
@@ -90,16 +167,40 @@ function districtNode(p,d,i,active,readonly,web=false){
  const x=progress(d.rows),[c,id]=districtStyle(d.name,i);
  return '<button type="button" class="fcc-map-node '+(x.done===x.total?'is-complete':'')+'" style="--district:'+c+'" data-fcc-select="'+esc(p.id)+'" data-d="'+i+'" aria-pressed="'+(i===active)+'" '+(readonly?'disabled':'')+'><span class="fcc-node-top">'+icon(id,web?19:27)+'<b data-fcc-node-pct>'+percent(x)+'%</b></span><strong>'+esc(d.name)+'</strong>'+bar(x)+'<small data-fcc-node-count>'+x.done+'/'+x.total+' objectives</small></button>';
 }
-function spiderMap(p,active,readonly){
- const left=Math.ceil(p.districts.length/2),rows=Math.max(1,left),x=progress(all(p));
- const spokes=p.districts.map((d,i)=>{const l=i<left,j=l?i:i-left,y=(j+.5)*100/rows;return '<path data-fcc-spoke="'+i+'" d="M50 50 L'+(l?18:82)+' '+y+'" stroke="'+districtStyle(d.name,i)[0]+'" stroke-width="1.7" stroke-opacity="'+(.22+.78*progress(d.rows).fraction)+'" fill="none" vector-effect="non-scaling-stroke"/>'}).join('');
- const nodes=p.districts.map((d,i)=>'<div class="fcc-spider-node" style="grid-column:'+(i<left?1:3)+';grid-row:'+((i<left?i:i-left)+1)+'">'+districtNode(p,d,i,active,readonly,true)+'</div>').join('');
- return '<div class="fcc-spider" style="--spider-rows:'+rows+'"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+spokes+'</svg><div class="fcc-spider-core" style="grid-row:1 / span '+rows+'"><div class="fcc-spider-orb fcc-orb"></div><b>'+esc(p.planet.toUpperCase())+'</b><strong data-fcc-spider-pct>'+percent(x)+'%</strong>'+bar(x)+'</div>'+nodes+'</div>';
+let flowSequence=0;
+function flowMap(p,active,readonly){
+ const layers=districtLayers(p),links=districtConnections(p),marker='fcc-arrow-'+ ++flowSequence;
+ const paths=links.map(l=>'<path data-fcc-from="'+l.from+'" data-fcc-to="'+l.to+'" stroke="'+districtStyle(p.districts[l.from].name,l.from)[0]+'" stroke-width="1.8" stroke-opacity="'+(.45+.55*progress(p.districts[l.from].rows).fraction)+'" fill="none" marker-end="url(#'+marker+')"><title>'+esc(l.resources.join(', '))+'</title></path>').join('');
+ const nodes=layers.flatMap((layer,r)=>layer.map((i,col)=>'<div class="fcc-flow-node" data-fcc-flow-node="'+i+'" style="grid-column:'+(col+1)+';grid-row:'+(r+1)+'">'+districtNode(p,p.districts[i],i,active,readonly,true)+'</div>')).join('');
+ const routes=links.map(l=>'<li><b>'+esc(p.districts[l.from].name)+'</b> → <b>'+esc(p.districts[l.to].name)+'</b><small>'+esc(l.resources.join(' · '))+'</small></li>').join('');
+ return '<div class="fcc-flowchart"><svg aria-hidden="true"><defs><marker id="'+marker+'" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#b9cdd3"/></marker></defs>'+paths+'</svg>'+nodes+'</div>'+(links.length?'<details class="fcc-flow-routes"><summary>Supply routes · '+links.length+' connections</summary><ul>'+routes+'</ul></details><small class="fcc-flow-caption">Logical supply connections, not physical belt routing. Tap a district to open its checklist.</small>':'<p class="small">No district-to-district destinations recorded. Name the receiving district in a row’s destination to draw a connection.</p>');
+}
+let flowFrame=0;
+function drawFlows(){
+ flowFrame=0;
+ for(const graph of host.querySelectorAll('.fcc-flowchart')){
+  if(!graph.getClientRects().length)continue;
+  const rect=graph.getBoundingClientRect(),svg=graph.querySelector('svg');
+  if(!rect.width||!rect.height)continue;svg.setAttribute('viewBox','0 0 '+rect.width+' '+rect.height);
+  const box=i=>{const b=graph.querySelector('[data-fcc-flow-node="'+i+'"]').getBoundingClientRect();return {x:b.left-rect.left,y:b.top-rect.top,w:b.width,h:b.height}};
+  for(const path of svg.querySelectorAll('[data-fcc-from]')){
+   const a=box(path.dataset.fccFrom),b=box(path.dataset.fccTo);let d='';
+   if(Math.abs(a.y-b.y)<5){const right=b.x>a.x,x1=right?a.x+a.w:a.x,x2=right?b.x:b.x+b.w,y=a.y+a.h/2;d='M'+x1+' '+y+' H'+x2}
+   else if(b.y>a.y&&b.y-(a.y+a.h)<65){const x1=a.x+a.w/2,x2=b.x+b.w/2,y1=a.y+a.h,y2=b.y,m=(y1+y2)/2;d='M'+x1+' '+y1+' C'+x1+' '+m+' '+x2+' '+m+' '+x2+' '+y2}
+   else{const right=a.x>rect.width/2,x1=right?a.x+a.w:a.x,x2=b.x+b.w/2,y1=a.y+a.h/2,y2=b.y,edge=right?rect.width-5:5;d='M'+x1+' '+y1+' H'+edge+' V'+(y2-10)+' H'+x2+' V'+y2}
+   path.setAttribute('d',d);
+  }
+ }
+}
+function scheduleFlow(){if(!flowFrame)flowFrame=root.requestAnimationFrame(drawFlows)}
+root.addEventListener('resize',scheduleFlow,{passive:true});
+function notchesMarkup(target){
+ const step=Math.max(1,Math.ceil(target/36)),marks=[0];for(let n=step;n<target;n+=step)marks.push(n);marks.push(target);
+ return '<div class="fcc-slider-notches" aria-hidden="true">'+marks.map(n=>'<i style="left:'+n/target*100+'%"'+(n===0?' class="fcc-notch-zero"':'')+'></i>').join('')+'</div>'+(step>1?'<small class="fcc-notch-key">One unit per step · grouped marks</small>':'');
 }
 function taskMarkup(p,r,j,i,dc,readonly){
- const step=getStep(p.id);
  return '<div class="fcc-task" style="--district:'+dc+'" data-fcc-done="'+(r.built===r.target)+'" data-fcc-row="'+j+'"><div class="fcc-task-top">'+icon(itemId(r.product),32)+'<div class="fcc-task-name"><b>'+esc(r.product)+'</b><small>'+icon(machineId(r.machine),16)+esc(r.machine)+'</small></div><strong data-fcc-count>'+r.built+'<span>/'+r.target+'</span></strong></div><div class="fcc-destinations">'+destinationMarkup(r.destination)+'</div><div class="fcc-block-wrap">'+blocksMarkup(r.target,r.built)+'</div>'+
- (readonly?'':'<div class="fcc-task-controls"><button type="button" data-fcc-step="'+esc(p.id)+'" data-d="'+i+'" data-r="'+j+'" data-step="-1" aria-label="Decrease '+esc(r.product)+' by '+step+'" '+(r.built===0?'disabled':'')+'>−</button><input aria-label="'+esc(r.product)+' built" type="range" min="0" max="'+r.target+'" step="1" value="'+r.built+'" data-sound-value="'+r.built+'" data-fcc-slider="'+esc(p.id)+'" data-d="'+i+'" data-r="'+j+'"><button type="button" data-fcc-step="'+esc(p.id)+'" data-d="'+i+'" data-r="'+j+'" data-step="1" aria-label="Increase '+esc(r.product)+' by '+step+'" '+(r.built===r.target?'disabled':'')+'>+</button><label class="fcc-check"><input type="checkbox" aria-label="Complete '+esc(r.product)+'" data-fcc-check="'+esc(p.id)+'" data-d="'+i+'" data-r="'+j+'" '+(r.built===r.target?'checked':'')+'> Done</label></div><div class="fcc-exact-row"><label>Exact built <input type="number" inputmode="numeric" min="0" max="'+r.target+'" step="1" value="'+r.built+'" data-fcc-exact="'+esc(p.id)+'" data-d="'+i+'" data-r="'+j+'" aria-label="Exact built '+esc(r.product)+'"></label><span>'+r.target+' planned</span></div>')+'</div>';
+ (readonly?'':'<div class="fcc-task-controls"><div class="fcc-notched-slider"><input aria-label="'+esc(r.product)+' built" type="range" min="0" max="'+r.target+'" step="1" value="'+r.built+'" data-sound-value="'+r.built+'" data-fcc-slider="'+esc(p.id)+'" data-d="'+i+'" data-r="'+j+'">'+notchesMarkup(r.target)+'</div><label class="fcc-check"><input type="checkbox" aria-label="Complete '+esc(r.product)+'" data-fcc-check="'+esc(p.id)+'" data-d="'+i+'" data-r="'+j+'" '+(r.built===r.target?'checked':'')+'> Done</label></div><div class="fcc-exact-row"><label>Exact built <input type="number" inputmode="numeric" min="0" max="'+r.target+'" step="1" value="'+r.built+'" data-fcc-exact="'+esc(p.id)+'" data-d="'+i+'" data-r="'+j+'" aria-label="Exact built '+esc(r.product)+'"></label><span>'+r.target+' planned</span></div>')+'</div>';
 }
 function districtMarkup(p,i,readonly){
  const d=p.districts[i],t=progress(d.rows),[dc,di]=districtStyle(d.name,i);
@@ -109,16 +210,15 @@ function districtMarkup(p,i,readonly){
 }
 function planMarkup(p,readonly=false){
  const s=progress(all(p)),active=Math.min(p.districts.length-1,selected.get(p.id)??Math.max(0,p.districts.findIndex(d=>progress(d.rows).done!==d.rows.length)));
- const mode=readonly?'focus':getView(p.id),mapMode=readonly?'grid':getMap(p.id),step=getStep(p.id);
- const map=mapMode==='web'?spiderMap(p,active,readonly):'<div class="fcc-command-map">'+p.districts.map((d,i)=>districtNode(p,d,i,active,readonly)).join('')+'</div>';
+ const mode=readonly?'focus':getView(p.id),mapMode=readonly?'grid':getMap(p.id);
+ const map=mapMode==='web'?flowMap(p,active,readonly):'<div class="fcc-command-map">'+p.districts.map((d,i)=>districtNode(p,d,i,active,readonly)).join('')+'</div>';
  const hero='<div class="fcc-planet-hero"><div class="fcc-orb" aria-hidden="true"></div><div class="fcc-planet-title"><small>FCC / '+esc(p.planet.toUpperCase())+' OPERATIONS</small><h3>'+esc(p.name)+'</h3><small data-fcc-project-count>'+s.done+' / '+s.total+' objectives complete</small></div><div class="fcc-ring" style="--pct:'+completion(s)+'%" role="img" aria-label="'+percent(s)+' percent complete"><b data-fcc-project-pct>'+percent(s)+'%</b><small>BUILT</small></div></div>';
- const sticky=readonly?'':'<div class="fcc-project-sticky"><div><b>'+esc(p.planet)+' · '+esc(p.name)+'</b><strong data-fcc-sticky-pct>'+percent(s)+'%</strong></div>'+bar(s)+'</div>';
- const switcher=readonly?'':'<div class="fcc-view-controls"><div role="group" aria-label="District map view"><button data-fcc-map="'+esc(p.id)+'" data-mode="grid" aria-pressed="'+(mapMode==='grid')+'">Grid</button><button data-fcc-map="'+esc(p.id)+'" data-mode="web" aria-pressed="'+(mapMode==='web')+'">Web</button></div><div role="group" aria-label="Construction view"><button data-fcc-view="'+esc(p.id)+'" data-mode="focus" aria-pressed="'+(mode==='focus')+'">Focused</button><button data-fcc-view="'+esc(p.id)+'" data-mode="all" aria-pressed="'+(mode==='all')+'">All districts</button></div></div>';
- const batch=readonly?'':'<div class="fcc-batch"><small>− / + increment</small><div role="group" aria-label="Construction step size">'+[1,5,10].map(n=>'<button data-fcc-batch="'+esc(p.id)+'" data-n="'+n+'" aria-pressed="'+(step===n)+'">'+n+'</button>').join('')+'<label>Custom <input type="number" inputmode="numeric" min="1" max="100000" step="1" value="'+step+'" data-fcc-batch-custom="'+esc(p.id)+'" aria-label="Custom increment"></label></div></div>';
+ const sticky=readonly?'':'<div class="fcc-project-sticky" data-fcc-pinned="false"><div class="fcc-project-sticky-card"><div class="fcc-sticky-title"><div><small>PROJECT TOTAL</small><b>'+esc(p.name)+'</b></div><strong data-fcc-sticky-pct>'+percent(s)+'%</strong></div>'+bar(s)+'</div></div>';
+ const switcher=readonly?'':'<div class="fcc-view-controls"><div role="group" aria-label="District map view"><button data-fcc-map="'+esc(p.id)+'" data-mode="grid" aria-pressed="'+(mapMode==='grid')+'">Grid</button><button data-fcc-map="'+esc(p.id)+'" data-mode="web" aria-pressed="'+(mapMode==='web')+'">Flowchart</button></div><div role="group" aria-label="Construction view"><button data-fcc-view="'+esc(p.id)+'" data-mode="focus" aria-pressed="'+(mode==='focus')+'">Focused</button><button data-fcc-view="'+esc(p.id)+'" data-mode="all" aria-pressed="'+(mode==='all')+'">All districts</button></div></div>';
  const toolbar=readonly?'':'<div class="fcc-actions fcc-plan-tools"><button data-fcc-edit="'+esc(p.id)+'">Edit / add rows</button><button data-fcc-export="'+esc(p.id)+'">Export JSON</button><button data-fcc-delete="'+esc(p.id)+'">Delete</button></div>';
  const indices=mode==='all'?p.districts.map((_,i)=>i):[active];
  return '<article class="fcc-plan" data-fcc-plan-id="'+esc(p.id)+'" data-fcc-world="'+planetClass(p)+'" data-fcc-readonly="'+readonly+'">'+hero+sticky+
- '<div class="fcc-map-heading"><b>DISTRICT COMMAND MAP</b><small>Each objective contributes equally; partial builds count.</small></div>'+switcher+map+busMarkup(p.bus)+batch+indices.map(i=>districtMarkup(p,i,readonly)).join('')+toolbar+(p.notes?'<details><summary>Planning notes</summary><p class="small">'+esc(p.notes)+'</p></details>':'')+'</article>';
+ '<div class="fcc-map-heading"><b>DISTRICT COMMAND MAP</b><small>Each objective contributes equally; partial builds count.</small></div>'+switcher+map+busMarkup(p.bus)+indices.map(i=>districtMarkup(p,i,readonly)).join('')+toolbar+(p.notes?'<details><summary>Planning notes</summary><p class="small">'+esc(p.notes)+'</p></details>':'')+'</article>';
 }
 function livePlan(id,d,r,v){
  const p=read().find(p=>p.id===id),row=p?.districts[d]?.rows[r];if(!row)return null;
@@ -129,13 +229,13 @@ function paintProgress(p,d,r){
  const el=getPlanNode(p.id);if(!el)return;
  const x=progress(all(p)),set=(scope,selector,value)=>{const n=scope?.querySelector(selector);if(n)n.textContent=value};
  const fill=(scope,selector,v)=>{const n=scope?.querySelector(selector);if(n)n.style.width=completion(v)+'%'};
- set(el,'[data-fcc-project-pct]',percent(x)+'%');set(el,'[data-fcc-sticky-pct]',percent(x)+'%');set(el,'[data-fcc-spider-pct]',percent(x)+'%');set(el,'[data-fcc-project-count]',x.done+' / '+x.total+' objectives complete');
+ set(el,'[data-fcc-project-pct]',percent(x)+'%');set(el,'[data-fcc-sticky-pct]',percent(x)+'%');set(el,'[data-fcc-project-count]',x.done+' / '+x.total+' objectives complete');
  const ring=el.querySelector('.fcc-ring');if(ring){ring.style.setProperty('--pct',completion(x)+'%');ring.setAttribute('aria-label',percent(x)+' percent complete')}
- fill(el,'.fcc-project-sticky .fcc-track span',x);fill(el,'.fcc-spider-core .fcc-track span',x);
+ fill(el,'.fcc-project-sticky .fcc-track span',x);
  p.districts.forEach((district,i)=>{
   const t=progress(district.rows),node=el.querySelector('.fcc-map-node[data-d="'+i+'"]'),section=el.querySelector('[data-fcc-district="'+i+'"]');
   if(node){node.classList.toggle('is-complete',t.done===t.total);set(node,'[data-fcc-node-pct]',percent(t)+'%');set(node,'[data-fcc-node-count]',t.done+'/'+t.total+' objectives');fill(node,'.fcc-track span',t)}
-  const spoke=el.querySelector('[data-fcc-spoke="'+i+'"]');if(spoke)spoke.setAttribute('stroke-opacity',String(.22+.78*t.fraction));
+  for(const link of el.querySelectorAll('[data-fcc-from="'+i+'"]'))link.setAttribute('stroke-opacity',String(.45+.55*t.fraction));
   if(section){set(section,'[data-fcc-district-pct]',percent(t)+'%');set(section,'[data-fcc-district-count]',t.done+'/'+t.total+' objectives · '+t.built+'/'+t.target+' recorded units');fill(section,'.fcc-district-head .fcc-track span',t)}
  });
  if(d!==undefined&&r!==undefined){
@@ -145,22 +245,22 @@ function paintProgress(p,d,r){
   if(range&&Number(range.value)!==row.built)range.value=String(row.built);
   if(exact&&document.activeElement!==exact)exact.value=String(row.built);
   if(check)check.checked=row.built===row.target;
-  for(const b of task.querySelectorAll('[data-fcc-step]'))b.disabled=Number(b.dataset.step)<0?row.built===0:row.built===row.target;
  }
 }
 function selectDistrict(id,index){
  selected.set(id,index);const y=root.scrollY;render();root.scrollTo?.({top:y,behavior:'instant'});
  const district=getPlanNode(id)?.querySelector('[data-fcc-district="'+index+'"]');
- district?.scrollIntoView({behavior:'instant',block:'start'});
+ district?.scrollIntoView({behavior:'instant',block:'start'});scheduleSticky();
 }
 function render(){
  const plans=read();
- host.innerHTML='<div class="fcc-heading"><div><h2>District plans</h2><p class="small">Multi-recipe construction checklists, portable between planets and devices.</p></div></div><div class="fcc-actions"><button data-fcc-new>New / paste plan</button><button data-fcc-file>Import JSON file</button><button data-fcc-vulcanus '+(plans.some(p=>p.id===bundled.id)?'disabled':'')+'>Load Vulcanus master plan</button></div><input data-fcc-file-input type="file" accept=".json,application/json" hidden><p data-fcc-status role="status" class="small"></p><div data-fcc-preview></div>'+plans.map(p=>planMarkup(p)).join('')+(plans.length?'':'<p class="small">No imported districts yet. Load the included Vulcanus plan, or paste a plan from ChatGPT.</p>');
+ host.innerHTML='<div class="fcc-district-management"><div class="fcc-heading"><div><h2>District plan tools</h2><p class="small">Create or import a multi-recipe planetary checklist.</p></div></div><div class="fcc-actions"><button data-fcc-new>New / paste plan</button><button data-fcc-file>Import JSON file</button><button data-fcc-vulcanus '+(plans.some(p=>p.id===bundled.id)?'disabled':'')+'>Load Vulcanus master plan</button></div></div><input data-fcc-file-input type="file" accept=".json,application/json" hidden><p data-fcc-status role="status" class="small"></p><div data-fcc-preview></div>'+plans.map(p=>planMarkup(p)).join('')+(plans.length?'':'<p class="small">No imported districts yet. Load the included Vulcanus plan, or paste a plan from ChatGPT.</p>');
  const pv=host.querySelector('[data-fcc-preview]');
  if(preview!==null)pv.innerHTML='<div class="fcc-editor"><h3>'+ (editing?'Edit district plan':'Import / create district plan')+'</h3><p class="small">Paste or edit FCC JSON. The preview is validated before saving. Import appends a plan, never replaces your factory or existing projects.</p><details class="fcc-json-source" open><summary>Plan source · edit JSON</summary><textarea data-fcc-json rows="9" spellcheck="false" aria-label="District plan JSON">'+esc(preview)+'</textarea></details><div class="fcc-actions"><button data-fcc-validate>Preview</button><button data-fcc-save disabled>Save to Construction</button><button data-fcc-cancel>Cancel</button></div><div data-fcc-preview-summary class="small" role="status"></div><div data-fcc-preview-visual></div></div>';
+ refreshHub();
 }
 function open(input,id=null){
- editing=id;preview=typeof input==='string'?input:JSON.stringify(input,null,2);render();
+ editing=id;preview=typeof input==='string'?input:JSON.stringify(input,null,2);if(!id)selectChoice('districts');render();
  host.querySelector('[data-fcc-preview]')?.scrollIntoView({block:'nearest'});
 }
 function previewValid(){
@@ -182,7 +282,6 @@ host.addEventListener('input',e=>{
 host.addEventListener('change',async e=>{
  try{const t=e.target;if(t.matches('[data-fcc-slider]'))update(t.dataset.fccSlider,+t.dataset.d,+t.dataset.r,+t.value);
  else if(t.matches('[data-fcc-exact]')){const p=read().find(p=>p.id===t.dataset.fccExact),row=p?.districts[+t.dataset.d]?.rows[+t.dataset.r];if(!row)return;try{if(t.value.trim()==='')throw Error('Enter a whole built count.');const n=integer(Number(t.value),0,row.target,'built count');update(p.id,+t.dataset.d,+t.dataset.r,n);}catch(err){t.value=String(row.built);msg(err.message);}}
- else if(t.matches('[data-fcc-batch-custom]')){try{if(t.value.trim()==='')throw Error('Enter a whole increment.');steps.set(t.dataset.fccBatchCustom,integer(Number(t.value),1,100000,'increment'));const y=root.scrollY;render();root.scrollTo?.({top:y,behavior:'instant'});}catch(err){t.value=String(getStep(t.dataset.fccBatchCustom));msg(err.message);}}
  else if(t.matches('[data-fcc-check]')){const row=read().find(p=>p.id===t.dataset.fccCheck)?.districts[+t.dataset.d]?.rows[+t.dataset.r];if(row)update(t.dataset.fccCheck,+t.dataset.d,+t.dataset.r,t.checked?row.target:0);}
  else if(t.matches('[data-fcc-file-input]')&&t.files[0]){if(t.files[0].size>300000)throw Error('Plan file is too large.');open(await t.files[0].text());}
  }catch(err){msg(err.message);}
@@ -191,14 +290,13 @@ host.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  try{
  if(b.dataset.fccSelect){selectDistrict(b.dataset.fccSelect,+b.dataset.d);}
- else if(b.dataset.fccMap||b.dataset.fccView||b.dataset.fccBatch){if(b.dataset.fccMap)maps.set(b.dataset.fccMap,b.dataset.mode);if(b.dataset.fccView)views.set(b.dataset.fccView,b.dataset.mode);if(b.dataset.fccBatch)steps.set(b.dataset.fccBatch,+b.dataset.n);const y=root.scrollY;render();root.scrollTo?.({top:y,behavior:'instant'});}
- else if(b.dataset.fccStep){const row=read().find(p=>p.id===b.dataset.fccStep)?.districts[+b.dataset.d]?.rows[+b.dataset.r];if(row)update(b.dataset.fccStep,+b.dataset.d,+b.dataset.r,Math.max(0,Math.min(row.target,row.built+Number(b.dataset.step)*getStep(b.dataset.fccStep))));}
+ else if(b.dataset.fccMap||b.dataset.fccView){if(b.dataset.fccMap)maps.set(b.dataset.fccMap,b.dataset.mode);if(b.dataset.fccView)views.set(b.dataset.fccView,b.dataset.mode);const y=root.scrollY;render();root.scrollTo?.({top:y,behavior:'instant'});}
  else if(b.hasAttribute('data-fcc-new'))open({...template,id:uid()});
  else if(b.hasAttribute('data-fcc-file'))host.querySelector('[data-fcc-file-input]').click();
  else if(b.hasAttribute('data-fcc-vulcanus'))open(bundled);
  else if(b.hasAttribute('data-fcc-cancel')){preview=null;editing=null;render();}
  else if(b.hasAttribute('data-fcc-validate')){const p=previewValid(),s=progress(all(p));host.querySelector('[data-fcc-preview-summary]').textContent=p.name+' · '+p.planet+' · '+p.districts.length+' districts · '+s.total+' objectives · '+s.done+' complete'+(p.bus?' · '+busWidth(p.bus)+'-tile bus':'');host.querySelector('[data-fcc-save]').disabled=false;host.querySelector('[data-fcc-preview-visual]').innerHTML=planMarkup(p,true);host.querySelector('.fcc-json-source').open=false;}
- else if(b.hasAttribute('data-fcc-save')){const p=previewValid(),plans=read();preview=null;selected.delete(p.id);const id=editing;editing=null;commit(id?plans.map(x=>x.id===id?p:x):[...plans,p]);msg('Saved '+p.name+'. No actual inventory was changed.');}
+ else if(b.hasAttribute('data-fcc-save')){const p=previewValid(),plans=read();preview=null;selected.delete(p.id);const id=editing;editing=null;choice='district:'+p.id;commit(id?plans.map(x=>x.id===id?p:x):[...plans,p]);selectChoice(choice);msg('Saved '+p.name+'. No actual inventory was changed.');}
  else if(b.dataset.fccEdit){const p=read().find(p=>p.id===b.dataset.fccEdit);if(p)open(p,p.id);}
  else if(b.dataset.fccExport){const p=read().find(p=>p.id===b.dataset.fccExport);if(p)download(p);}
  else if(b.dataset.fccDelete){const p=read().find(p=>p.id===b.dataset.fccDelete);if(p&&confirm('Delete this district checklist? Existing factory inventory and projects are unaffected.'))commit(read().filter(x=>x.id!==p.id));}

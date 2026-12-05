@@ -478,6 +478,7 @@ function render(){
 
  if($('projectsNotice')){$('projectsNotice').textContent=notice;$('projectsNotice').hidden=!notice}
  root.NauvisFocus?.refresh?.();
+ root.FCCConstruction?.refresh?.();
  if(document.body.dataset.workspace==='factory'&&Math.abs(root.scrollY-y)>1)root.scrollTo({top:y,behavior:'instant'});
 }
 function openDialog(mode,project,result,options=null){
@@ -514,6 +515,7 @@ function saveDialog(event){
     recipe:project.goal.id,title:'Saved construction project',
     detail:project.name+' · '+project.tasks.reduce((n,t)=>n+t.planned,0)+' machines planned · 0 built'
    });
+   if(root.FCCConstruction?.choice?.()!=='arrays')root.FCCConstruction?.select?.('array:'+project.id);
    notice='Added '+project.name+' to Construction. Mark machines built as you place them.';
    root.NauvisSensory?.semantic?.('queue');
    pendingOptions?.onSaved?.(project);
@@ -683,11 +685,11 @@ function exportProjects(projects){
 function attachEvents(){
  $('factory')?.addEventListener('input',event=>{const b=event.target;if(!b.matches('[data-project-logistics-built]'))return;const p=selectedProject(b.dataset.projectLogisticsBuilt),t=p&&logisticsFor(p).find(t=>t.key===b.dataset.logisticsKey);if(t)root.NauvisRatioFlow?.updateLogisticsProgress?.('project:'+p.id,[{...t,built:Number(b.value)}],{preview:true})});
  $('factory')?.addEventListener('change',event=>{const b=event.target;if(!b.matches('[data-project-logistics-built],[data-project-logistics-check]'))return;const p=selectedProject(b.dataset.projectLogisticsBuilt||b.dataset.projectLogisticsCheck),t=p&&logisticsFor(p).find(t=>t.key===b.dataset.logisticsKey);if(t)updateLogistics(p.id,[{key:t.key,built:b.matches('[data-project-logistics-check]')?(b.checked?t.planned:0):Number(b.value)}],t.key,b.matches('[data-project-logistics-built]'))});
- $('projectsExportAll')?.addEventListener('click',()=>exportProjects(visibleProjects().filter(p=>p.status!=='archived')));
+ $('projectsExportAll')?.addEventListener('click',()=>{const choice=root.FCCConstruction?.choice?.()||'arrays';exportProjects(visibleProjects().filter(p=>p.status!=='archived'&&(choice==='arrays'||choice==='array:'+p.id)))});
  $('projectsSaveForm')?.addEventListener('submit',saveDialog);
  $('projectsDialogClose')?.addEventListener('click',()=>{$('projectsDialog').close();editing=null;pending=null;pendingOptions=null});
  $('projectsArchivedWrapper')?.addEventListener('toggle',event=>{showArchived=event.target.open});
- $('projectsGoPlanner')?.addEventListener('click',()=>activateWorkspace('build',true));
+ $('projectsGoPlanner')?.addEventListener('click',()=>{root.FCCConstruction?.select?.('arrays');activateWorkspace('build',true)});
  $('projectsOpenLegacy')?.addEventListener('click',()=>{
   const d=$('legacyDistrict');if(d){d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})}
  });
@@ -733,6 +735,6 @@ function createFromRatio(result,options=null){
  $('projectsDialogError').hidden=true;openDialog('create',null,JSON.parse(JSON.stringify(result)),options);
 }
 function refresh(){render()}
-root.NauvisProjects={createFromRatio,refresh,logisticsFor,reuseClaims:()=>reuseClaims(allProjects())};
+root.NauvisProjects={createFromRatio,refresh,logisticsFor,constructionChoices:()=>visibleProjects().filter(p=>p.status!=='archived').map(p=>({id:p.id,name:p.name})),reuseClaims:()=>reuseClaims(allProjects())};
 attachEvents();render();
 })(typeof window==='undefined'?globalThis:window);

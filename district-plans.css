@@ -140,7 +140,6 @@
 #fccDistrictPlans .fcc-plan{overflow:visible;--fcc-project-sticky-height:45px}
 #fccDistrictPlans .fcc-project-sticky{position:sticky;top:var(--chrome-height,116px);z-index:24;background:#19242c;border:1px solid var(--map-line);border-radius:8px;padding:5px 8px;display:grid;gap:4px;min-width:0;height:var(--fcc-project-sticky-height);box-shadow:0 3px 9px #070f18a0;align-self:start}
 #fccDistrictPlans [data-fcc-world=vulcanus] .fcc-project-sticky{background:#32251f;border-color:#9d6a48}
-#fccDistrictPlans .fcc-project-sticky>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
 #fccDistrictPlans .fcc-project-sticky b{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;color:var(--world)}
 #fccDistrictPlans .fcc-project-sticky strong{font-size:17px;white-space:nowrap;color:var(--world);line-height:1}
 #fccDistrictPlans .fcc-project-sticky .fcc-track{height:5px}
@@ -154,26 +153,59 @@
 #fccDistrictPlans .fcc-view-controls{display:flex;gap:7px;flex-wrap:wrap}
 #fccDistrictPlans .fcc-view-controls>div{display:flex;flex:1;gap:3px;min-width:0}
 #fccDistrictPlans .fcc-view-controls button{flex:1;white-space:nowrap;padding:6px 4px;font-size:11px}
-#fccDistrictPlans :is(.fcc-view-controls,.fcc-batch) button[aria-pressed=true]{border-color:var(--world);background:color-mix(in srgb,var(--world) 22%,#172833);color:#fff}
-#fccDistrictPlans .fcc-batch{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:5px 6px;border:1px solid var(--map-line);border-radius:7px;background:#17252d}
-#fccDistrictPlans .fcc-batch>div{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
-#fccDistrictPlans .fcc-batch button{min-width:30px;padding:5px 7px}
-#fccDistrictPlans .fcc-batch label,#fccDistrictPlans .fcc-exact-row label{font-size:10px;color:#a9bfca;display:flex;gap:4px;align-items:center}
-#fccDistrictPlans :is(.fcc-batch,.fcc-exact-row) input[type=number]{width:65px;min-width:0;box-sizing:border-box;background:#0e1c25;border:1px solid #4e6774;border-radius:5px;color:#e2edf1;padding:3px 5px;font-size:14px;font-weight:600}
+#fccDistrictPlans .fcc-view-controls button[aria-pressed=true]{border-color:var(--world);background:color-mix(in srgb,var(--world) 22%,#172833);color:#fff}
+#fccDistrictPlans .fcc-exact-row input[type=number]{width:65px;min-width:0;box-sizing:border-box;background:#0e1c25;border:1px solid #4e6774;border-radius:5px;color:#e2edf1;padding:3px 5px;font-size:14px;font-weight:600}
 #fccDistrictPlans .fcc-exact-row{display:flex;justify-content:space-between;align-items:center;gap:5px}
 #fccDistrictPlans .fcc-exact-row>span{font-size:10px;color:#a9bfca}
-#fccDistrictPlans .fcc-spider{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) minmax(58px,.65fr) minmax(0,1fr);grid-template-rows:repeat(var(--spider-rows),minmax(78px,auto));gap:5px;padding:7px 4px;border:1px solid var(--map-line);border-radius:10px;background-color:var(--map-base);background-image:linear-gradient(var(--map-line) 1px,transparent 1px),linear-gradient(90deg,var(--map-line) 1px,transparent 1px);background-size:16px 16px}
-#fccDistrictPlans .fcc-spider>svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
-#fccDistrictPlans .fcc-spider-core{grid-column:2;align-self:center;min-width:0;display:grid;justify-items:center;gap:3px;background:#17232c;border:1px solid var(--world);border-radius:12px;padding:7px 3px;box-shadow:0 0 14px color-mix(in srgb,var(--world) 25%,transparent)}
-#fccDistrictPlans .fcc-spider-orb{width:min(43px,85%)}
-#fccDistrictPlans .fcc-spider-core>b{font-size:9px;overflow-wrap:anywhere;text-align:center;color:var(--world)}
-#fccDistrictPlans .fcc-spider-core>strong{font-size:20px;line-height:1.1;color:var(--world)}
-#fccDistrictPlans .fcc-spider-core>.fcc-track{width:90%;height:5px}
-#fccDistrictPlans .fcc-spider-node{min-width:0;display:flex}
-#fccDistrictPlans .fcc-spider-node>.fcc-map-node{width:100%;padding:5px;gap:3px;min-height:74px}
-#fccDistrictPlans .fcc-spider-node .fcc-node-top b{font-size:15px}
-#fccDistrictPlans .fcc-spider-node .fcc-map-node>strong{font-size:10px}
-#fccDistrictPlans .fcc-spider-node .fcc-map-node small{font-size:8px}
 #fccDistrictPlans .fcc-plan[data-fcc-readonly=true] .fcc-district-head{position:static}
 @media(max-width:390px){#fccDistrictPlans .fcc-view-controls button{font-size:10px}#fccDistrictPlans .fcc-spider-core>strong{font-size:17px}}
 @media(max-height:450px){#fccDistrictPlans .fcc-district-head{position:static}}
+
+/* Construction project picker and mutually exclusive detail views. */
+#fccConstructionHub{display:grid;gap:7px;padding:12px;border:1px solid #3b6b6b;border-radius:13px;background:linear-gradient(145deg,#16333d,#152633)}
+#fccConstructionHub .projects-toolbar{margin:0}
+#fccConstructionHub .fcc-project-picker-label{font-size:10px;font-weight:750;letter-spacing:.06em;color:#9fd8d2}
+#fccConstructionPicker{width:100%;min-width:0;max-width:100%;padding:9px;border:1px solid #55857f;border-radius:9px;background:#132a36;color:#e1f3f0;font:inherit;font-size:14px}
+#fccConstructionHub .deployment-actions{display:flex;flex-wrap:wrap;gap:6px}
+#fccConstructionHub .deployment-actions button{flex:1;white-space:nowrap}
+#fccConstructionHub [hidden],#fccDistrictPlans[hidden],#projectsOverview[hidden],#projectsOverview [hidden],#fccDistrictPlans [hidden]{display:none!important}
+/* Hero ring is the only progress display at the top; a zero-height sticky anchor reveals
+   the prominent project-total bar after the hero has scrolled behind the app chrome. */
+#fccDistrictPlans .fcc-plan{--fcc-project-sticky-height:61px}
+#fccDistrictPlans .fcc-ring{width:76px;height:76px;min-width:76px;box-sizing:border-box;overflow:visible}
+#fccDistrictPlans .fcc-ring b{font-size:18px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+#fccDistrictPlans .fcc-project-sticky{position:sticky;height:0;min-height:0;margin-block:-5px;padding:0;border:0;background:none;box-shadow:none;display:block;overflow:visible}
+#fccDistrictPlans .fcc-project-sticky-card{position:absolute;top:0;left:0;right:0;height:var(--fcc-project-sticky-height);padding:5px 9px;box-sizing:border-box;display:grid;gap:4px;align-content:center;border:1px solid var(--world);border-radius:9px;background:#19242c;box-shadow:0 4px 12px #070f18ad;visibility:hidden;pointer-events:none}
+#fccDistrictPlans [data-fcc-pinned=true]>.fcc-project-sticky-card{visibility:visible}
+#fccDistrictPlans [data-fcc-world=vulcanus] .fcc-project-sticky{background:none;border:0}
+#fccDistrictPlans [data-fcc-world=vulcanus] .fcc-project-sticky-card{background:#34251e}
+#fccDistrictPlans .fcc-sticky-title{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
+#fccDistrictPlans .fcc-sticky-title>div{display:grid;min-width:0;gap:1px}
+#fccDistrictPlans .fcc-sticky-title small{font-weight:850;letter-spacing:.14em;font-size:9px;color:var(--world)}
+#fccDistrictPlans .fcc-sticky-title b{font-size:11px;color:#f1edeb;display:block}
+#fccDistrictPlans .fcc-sticky-title strong{font-size:22px}
+#fccDistrictPlans .fcc-project-sticky .fcc-track{height:9px;margin:0}
+#fccDistrictPlans .fcc-project-sticky .fcc-track span{background:var(--world)}
+#fccDistrictPlans .fcc-district-head>.fcc-track{height:4px}
+#fccDistrictPlans .fcc-task-controls{grid-template-columns:minmax(0,1fr) auto}
+#fccDistrictPlans .fcc-notched-slider{min-width:0;display:grid;gap:2px}
+#fccDistrictPlans .fcc-notched-slider input{display:block;min-width:0}
+#fccDistrictPlans .fcc-slider-notches{height:7px;position:relative;margin:0 8px;color:var(--district)}
+#fccDistrictPlans .fcc-slider-notches i{position:absolute;top:0;width:1px;height:6px;background:currentColor;opacity:.65;transform:translateX(-50%)}
+#fccDistrictPlans .fcc-slider-notches .fcc-notch-zero{height:3px;opacity:.35}
+#fccDistrictPlans .fcc-notch-key{font-size:9px}
+@media(max-width:390px){#fccDistrictPlans .fcc-ring{width:68px;height:68px;min-width:68px}#fccDistrictPlans .fcc-ring b{font-size:16px}#fccDistrictPlans .fcc-planet-hero{gap:7px}#fccDistrictPlans .fcc-task-controls{grid-template-columns:minmax(0,1fr) auto}}
+
+/* District dependency flow: connected production cards, direct material arrows. */
+#fccDistrictPlans .fcc-flowchart{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(75px,auto);gap:30px 22px;padding:12px 12px;border:1px solid var(--map-line);border-radius:10px;background-color:var(--map-base);background-image:linear-gradient(var(--map-line) 1px,transparent 1px),linear-gradient(90deg,var(--map-line) 1px,transparent 1px);background-size:16px 16px}
+#fccDistrictPlans .fcc-flowchart>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;overflow:visible}
+#fccDistrictPlans .fcc-flow-node{min-width:0;display:flex}
+#fccDistrictPlans .fcc-flow-node>.fcc-map-node{width:100%;min-width:0;padding:6px;gap:3px;min-height:75px}
+#fccDistrictPlans .fcc-flow-node .fcc-node-top b{font-size:17px}
+#fccDistrictPlans .fcc-flow-node .fcc-map-node>strong{font-size:11px;line-height:1.15}
+#fccDistrictPlans .fcc-flow-node .fcc-map-node small{font-size:9px}
+#fccDistrictPlans .fcc-flow-routes{border:1px solid var(--map-line);border-radius:8px;padding:6px;font-size:11px;background:var(--map-base)}
+#fccDistrictPlans .fcc-flow-routes summary{cursor:pointer;color:var(--world);font-weight:750}
+#fccDistrictPlans .fcc-flow-routes ul{display:grid;gap:5px;padding:0 5px 0 19px;margin:6px 0}
+#fccDistrictPlans .fcc-flow-routes li small{display:block;color:#b8cbd4}
+#fccDistrictPlans .fcc-flow-caption{font-size:10px;color:#9fb5c1}

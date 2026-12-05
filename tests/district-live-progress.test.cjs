@@ -10,3 +10,13 @@ test('partial progress contributes continuously, with equal objective weight',()
  rows[1].built=100;assert.equal(completion(progress(rows)),100);
  assert.equal(completion(progress([])),0);
 });
+
+test('logical flow links match Vulcanus district suppliers and support custom destinations',()=>{
+ const {districtConnections,districtLayers}=require('../district-plans.js');
+ const p=require('../fcc-vulcanus-plan.json'),links=districtConnections(p);
+ assert.ok(links.some(l=>p.districts[l.from].name==='Petrochemicals'&&p.districts[l.to].name==='Solid bus'));
+ assert.ok(links.some(l=>p.districts[l.from].name==='Tungsten & heavy industry'&&p.districts[l.to].name==='Science & spaceport'));
+ assert.equal(districtLayers(p).flat().length,p.districts.length);
+ const custom={planet:'Gleba',districts:[{name:'Fruit orchard',rows:[{product:'Fruit',destination:'LOCAL · Jelly plant'}]},{name:'Jelly plant',rows:[]}]};
+ assert.deepEqual(districtConnections(custom),[{from:0,to:1,resources:['Fruit']}]);
+});
