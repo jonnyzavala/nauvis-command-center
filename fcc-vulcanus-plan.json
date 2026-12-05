@@ -1,0 +1,680 @@
+{
+  "format": "fcc-district-plan",
+  "version": 1,
+  "id": "vulcanus-industrial-master-v1",
+  "name": "Vulcanus industrial master plan",
+  "planet": "Vulcanus",
+  "notes": "30 SPM; Mining Productivity 5 and Steel Productivity 3 planned. Existing district counts are inferred from the agreed checklist, not read from the game. Preserve any additional installed machines. Unconfirmed mining and tungsten plate counts are unchecked. Twelve engine/electric-engine assemblers and twelve tungsten plate foundries are the previously agreed expansion targets, not a balanced requirement for science. No further expansion is automatic.",
+  "bus": {
+    "beltTier": "Blue",
+    "betweenBelts": 4,
+    "betweenPipes": 1,
+    "betweenPipeBanks": 4,
+    "centralGap": 4,
+    "pipeBanks": [
+      {
+        "name": "P1 · Molten metals",
+        "lanes": [
+          "Molten iron",
+          "Molten copper"
+        ]
+      },
+      {
+        "name": "P2 · Industrial fluids",
+        "lanes": [
+          "Water",
+          "Sulfuric acid",
+          "Lubricant"
+        ]
+      }
+    ],
+    "beltBanks": [
+      {
+        "name": "B1 · Metals",
+        "lanes": [
+          "Iron plates",
+          "Copper plates",
+          "Steel plates",
+          "Iron gears"
+        ]
+      },
+      {
+        "name": "B2 · Electronics",
+        "lanes": [
+          "Green circuits",
+          "Red circuits",
+          "Blue circuits",
+          "Plastic"
+        ]
+      },
+      {
+        "name": "B3 · Industrial resources",
+        "lanes": [
+          "Carbon",
+          "Calcite",
+          "Tungsten carbide",
+          "Tungsten plates"
+        ]
+      }
+    ]
+  },
+  "districts": [
+    {
+      "name": "Foundation & extraction",
+      "rows": [
+        {
+          "product": "Logistics network",
+          "machine": "Roboport network",
+          "target": 1,
+          "built": 1,
+          "destination": "LOCAL · Factory"
+        },
+        {
+          "product": "Electricity",
+          "machine": "Steam turbine",
+          "target": 20,
+          "built": 20,
+          "destination": "LOCAL · Grid"
+        },
+        {
+          "product": "Sulfuric acid",
+          "machine": "Pumpjack",
+          "target": 4,
+          "built": 4,
+          "destination": "PIPE P2"
+        },
+        {
+          "product": "Steam",
+          "machine": "Chemical plant",
+          "target": 5,
+          "built": 5,
+          "destination": "LOCAL · Power/water"
+        },
+        {
+          "product": "Water",
+          "machine": "Chemical plant",
+          "target": 4,
+          "built": 4,
+          "destination": "PIPE P2"
+        },
+        {
+          "product": "Lava",
+          "machine": "Offshore pump",
+          "target": 2,
+          "built": 2,
+          "destination": "LOCAL · Metallurgy"
+        },
+        {
+          "product": "Coal extraction",
+          "machine": "Existing mine",
+          "target": 1,
+          "built": 1,
+          "destination": "LOCAL · Petrochemicals"
+        },
+        {
+          "product": "Calcite extraction",
+          "machine": "Existing mine",
+          "target": 1,
+          "built": 1,
+          "destination": "BUS B3"
+        },
+        {
+          "product": "Tungsten extraction",
+          "machine": "Existing mine",
+          "target": 1,
+          "built": 1,
+          "destination": "LOCAL · Tungsten"
+        }
+      ]
+    },
+    {
+      "name": "Mining expansion",
+      "rows": [
+        {
+          "product": "Coal",
+          "machine": "Big mining drill",
+          "target": 12,
+          "built": 0,
+          "destination": "LOCAL · Petrochemicals"
+        },
+        {
+          "product": "Calcite",
+          "machine": "Big mining drill",
+          "target": 12,
+          "built": 0,
+          "destination": "BUS B3"
+        },
+        {
+          "product": "Tungsten ore",
+          "machine": "Big mining drill",
+          "target": 53,
+          "built": 0,
+          "destination": "LOCAL · Tungsten processing"
+        }
+      ]
+    },
+    {
+      "name": "Petrochemicals",
+      "rows": [
+        {
+          "product": "Heavy oil",
+          "machine": "Oil refinery",
+          "target": 4,
+          "built": 4,
+          "destination": "LOCAL · Oil district"
+        },
+        {
+          "product": "Lubricant",
+          "machine": "Chemical plant",
+          "target": 6,
+          "built": 6,
+          "destination": "PIPE P2"
+        },
+        {
+          "product": "Heavy → Light",
+          "machine": "Chemical plant",
+          "target": 4,
+          "built": 4,
+          "destination": "LOCAL · Light oil"
+        },
+        {
+          "product": "Light → Petroleum",
+          "machine": "Chemical plant",
+          "target": 4,
+          "built": 4,
+          "destination": "LOCAL · Petroleum"
+        },
+        {
+          "product": "Plastic",
+          "machine": "Chemical plant",
+          "target": 2,
+          "built": 2,
+          "destination": "BUS B2"
+        },
+        {
+          "product": "Sulfur",
+          "machine": "Chemical plant",
+          "target": 1,
+          "built": 1,
+          "destination": "MALL"
+        },
+        {
+          "product": "Solid fuel",
+          "machine": "Chemical plant",
+          "target": 2,
+          "built": 2,
+          "destination": "LOCAL · Rocket fuel"
+        },
+        {
+          "product": "Carbon",
+          "machine": "Chemical plant",
+          "target": 10,
+          "built": 1,
+          "destination": "BUS B3 · Carbide"
+        },
+        {
+          "product": "Oil regulation",
+          "machine": "Circuit pump",
+          "target": 3,
+          "built": 3,
+          "destination": "LOCAL"
+        },
+        {
+          "product": "Fluid reservoirs",
+          "machine": "Storage system",
+          "target": 1,
+          "built": 1,
+          "destination": "LOCAL · Four tanks per fluid"
+        }
+      ]
+    },
+    {
+      "name": "Metallurgy & casting",
+      "rows": [
+        {
+          "product": "Molten iron",
+          "machine": "Foundry",
+          "target": 2,
+          "built": 2,
+          "destination": "PIPE P1"
+        },
+        {
+          "product": "Molten copper",
+          "machine": "Foundry",
+          "target": 2,
+          "built": 2,
+          "destination": "PIPE P1"
+        },
+        {
+          "product": "Iron plates",
+          "machine": "Foundry",
+          "target": 2,
+          "built": 2,
+          "destination": "BUS B1 + MALL"
+        },
+        {
+          "product": "Copper plates",
+          "machine": "Foundry",
+          "target": 2,
+          "built": 2,
+          "destination": "BUS B1 + MALL"
+        },
+        {
+          "product": "Steel plates",
+          "machine": "Foundry",
+          "target": 2,
+          "built": 2,
+          "destination": "BUS B1 + MALL"
+        },
+        {
+          "product": "Iron gears",
+          "machine": "Foundry",
+          "target": 1,
+          "built": 1,
+          "destination": "BUS B1 + MALL"
+        },
+        {
+          "product": "Copper cable",
+          "machine": "Foundry",
+          "target": 3,
+          "built": 3,
+          "destination": "LOCAL · Circuits"
+        },
+        {
+          "product": "Pipes",
+          "machine": "Foundry",
+          "target": 1,
+          "built": 1,
+          "destination": "LOCAL + MALL"
+        },
+        {
+          "product": "Underground pipes",
+          "machine": "Foundry",
+          "target": 1,
+          "built": 1,
+          "destination": "MALL"
+        },
+        {
+          "product": "Stone bricks",
+          "machine": "Electric furnace",
+          "target": 4,
+          "built": 4,
+          "destination": "LOCAL · Concrete + MALL"
+        },
+        {
+          "product": "Concrete",
+          "machine": "Foundry",
+          "target": 1,
+          "built": 1,
+          "destination": "LOCAL · Refined concrete + MALL"
+        },
+        {
+          "product": "Refined concrete",
+          "machine": "Assembler 3",
+          "target": 1,
+          "built": 1,
+          "destination": "MALL · Foundries"
+        },
+        {
+          "product": "Stone overflow",
+          "machine": "Disposal system",
+          "target": 2,
+          "built": 2,
+          "destination": "LOCAL · Lava"
+        },
+        {
+          "product": "Iron sticks",
+          "machine": "Foundry",
+          "target": 1,
+          "built": 0,
+          "destination": "LOCAL · Refined concrete"
+        }
+      ]
+    },
+    {
+      "name": "Electronics",
+      "rows": [
+        {
+          "product": "Green circuits",
+          "machine": "Assembler 3",
+          "target": 4,
+          "built": 4,
+          "destination": "BUS B2 + MALL"
+        },
+        {
+          "product": "Red circuits",
+          "machine": "Assembler 3",
+          "target": 4,
+          "built": 4,
+          "destination": "BUS B2 + MALL"
+        },
+        {
+          "product": "Blue circuits",
+          "machine": "Assembler 3",
+          "target": 2,
+          "built": 2,
+          "destination": "BUS B2 + MALL"
+        }
+      ]
+    },
+    {
+      "name": "Tungsten & heavy industry",
+      "rows": [
+        {
+          "product": "Tungsten carbide",
+          "machine": "Assembler 3",
+          "target": 8,
+          "built": 8,
+          "destination": "BUS B3"
+        },
+        {
+          "product": "Tungsten plates",
+          "machine": "Foundry",
+          "target": 12,
+          "built": 0,
+          "destination": "BUS B3"
+        },
+        {
+          "product": "Engine units",
+          "machine": "Assembler 3",
+          "target": 12,
+          "built": 0,
+          "destination": "LOCAL · Electric engines + MALL"
+        },
+        {
+          "product": "Electric engines",
+          "machine": "Assembler 3",
+          "target": 12,
+          "built": 0,
+          "destination": "LOCAL · Big drills + MALL"
+        },
+        {
+          "product": "Electric mining drills",
+          "machine": "Assembler 3",
+          "target": 1,
+          "built": 0,
+          "destination": "LOCAL · Big drills"
+        },
+        {
+          "product": "Big mining drills",
+          "machine": "Foundry",
+          "target": 1,
+          "built": 0,
+          "destination": "MALL + EXPORT"
+        },
+        {
+          "product": "Foundries",
+          "machine": "Foundry",
+          "target": 1,
+          "built": 0,
+          "destination": "MALL + EXPORT"
+        }
+      ]
+    },
+    {
+      "name": "Transport mall",
+      "rows": [
+        {
+          "product": "Yellow belts",
+          "machine": "Foundry",
+          "target": 1,
+          "built": 0,
+          "destination": "LOCAL · Next tier + MALL"
+        },
+        {
+          "product": "Yellow undergrounds",
+          "machine": "Foundry",
+          "target": 1,
+          "built": 0,
+          "destination": "LOCAL · Next tier + MALL"
+        },
+        {
+          "product": "Yellow splitters",
+          "machine": "Foundry",
+          "target": 1,
+          "built": 0,
+          "destination": "LOCAL · Next tier + MALL"
+        },
+        {
+          "product": "Red belts",
+          "machine": "Foundry",
+          "target": 1,
+          "built": 0,
+          "destination": "LOCAL · Next tier + MALL"
+        },
+        {
+          "product": "Red undergrounds",
+          "machine": "Foundry",
+          "target": 1,
+          "built": 0,
+          "destination": "LOCAL · Next tier + MALL"
+        },
+        {
+          "product": "Red splitters",
+          "machine": "Foundry",
+          "target": 1,
+          "built": 0,
+          "destination": "LOCAL · Next tier + MALL"
+        },
+        {
+          "product": "Blue belts",
+          "machine": "Foundry",
+          "target": 1,
+          "built": 0,
+          "destination": "LOCAL · Next tier + MALL"
+        },
+        {
+          "product": "Blue undergrounds",
+          "machine": "Foundry",
+          "target": 1,
+          "built": 0,
+          "destination": "LOCAL · Next tier + MALL"
+        },
+        {
+          "product": "Blue splitters",
+          "machine": "Foundry",
+          "target": 1,
+          "built": 0,
+          "destination": "LOCAL · Next tier + MALL"
+        },
+        {
+          "product": "Turbo belts",
+          "machine": "Foundry",
+          "target": 1,
+          "built": 0,
+          "destination": "MALL + EXPORT · research required"
+        },
+        {
+          "product": "Turbo undergrounds",
+          "machine": "Foundry",
+          "target": 1,
+          "built": 0,
+          "destination": "MALL + EXPORT · research required"
+        },
+        {
+          "product": "Turbo splitters",
+          "machine": "Foundry",
+          "target": 1,
+          "built": 0,
+          "destination": "MALL + EXPORT · research required"
+        }
+      ]
+    },
+    {
+      "name": "Science & spaceport",
+      "rows": [
+        {
+          "product": "Metallurgic science",
+          "machine": "Foundry",
+          "target": 1,
+          "built": 0,
+          "destination": "EXPORT · Nauvis (30 SPM target)"
+        },
+        {
+          "product": "Low density structures",
+          "machine": "Foundry",
+          "target": 1,
+          "built": 0,
+          "destination": "LOCAL · Silo"
+        },
+        {
+          "product": "Rocket fuel",
+          "machine": "Assembler 3",
+          "target": 2,
+          "built": 0,
+          "destination": "LOCAL · Silo"
+        },
+        {
+          "product": "Rocket launches",
+          "machine": "Rocket silo",
+          "target": 1,
+          "built": 0,
+          "destination": "EXPORT"
+        },
+        {
+          "product": "Cargo landing",
+          "machine": "Landing pad",
+          "target": 1,
+          "built": 1,
+          "destination": "MALL network"
+        },
+        {
+          "product": "Cargo transportation",
+          "machine": "Nostromo",
+          "target": 1,
+          "built": 0,
+          "destination": "EXPORT · Nauvis"
+        }
+      ]
+    },
+    {
+      "name": "Solid bus",
+      "rows": [
+        {
+          "product": "Iron plates",
+          "machine": "Blue belt lane",
+          "target": 1,
+          "built": 1,
+          "destination": "B1"
+        },
+        {
+          "product": "Copper plates",
+          "machine": "Blue belt lane",
+          "target": 1,
+          "built": 1,
+          "destination": "B1"
+        },
+        {
+          "product": "Steel plates",
+          "machine": "Blue belt lane",
+          "target": 1,
+          "built": 1,
+          "destination": "B1"
+        },
+        {
+          "product": "Iron gears",
+          "machine": "Blue belt lane",
+          "target": 1,
+          "built": 1,
+          "destination": "B1"
+        },
+        {
+          "product": "Green circuits",
+          "machine": "Blue belt lane",
+          "target": 1,
+          "built": 1,
+          "destination": "B2"
+        },
+        {
+          "product": "Red circuits",
+          "machine": "Blue belt lane",
+          "target": 1,
+          "built": 1,
+          "destination": "B2"
+        },
+        {
+          "product": "Blue circuits",
+          "machine": "Blue belt lane",
+          "target": 1,
+          "built": 1,
+          "destination": "B2"
+        },
+        {
+          "product": "Plastic",
+          "machine": "Blue belt lane",
+          "target": 1,
+          "built": 1,
+          "destination": "B2"
+        },
+        {
+          "product": "Carbon",
+          "machine": "Blue belt lane",
+          "target": 1,
+          "built": 1,
+          "destination": "B3"
+        },
+        {
+          "product": "Calcite",
+          "machine": "Blue belt lane",
+          "target": 1,
+          "built": 1,
+          "destination": "B3"
+        },
+        {
+          "product": "Tungsten carbide",
+          "machine": "Blue belt lane",
+          "target": 1,
+          "built": 1,
+          "destination": "B3"
+        },
+        {
+          "product": "Tungsten plates",
+          "machine": "Blue belt lane",
+          "target": 1,
+          "built": 1,
+          "destination": "B3"
+        }
+      ]
+    },
+    {
+      "name": "Fluid bus",
+      "rows": [
+        {
+          "product": "Molten iron",
+          "machine": "Pipeline",
+          "target": 1,
+          "built": 1,
+          "destination": "P1"
+        },
+        {
+          "product": "Molten copper",
+          "machine": "Pipeline",
+          "target": 1,
+          "built": 1,
+          "destination": "P1"
+        },
+        {
+          "product": "Water",
+          "machine": "Pipeline",
+          "target": 1,
+          "built": 1,
+          "destination": "P2"
+        },
+        {
+          "product": "Sulfuric acid",
+          "machine": "Pipeline",
+          "target": 1,
+          "built": 1,
+          "destination": "P2"
+        },
+        {
+          "product": "Lubricant",
+          "machine": "Pipeline",
+          "target": 1,
+          "built": 1,
+          "destination": "P2"
+        }
+      ]
+    }
+  ]
+}

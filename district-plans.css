@@ -1,0 +1,32 @@
+/* FCC district checklist: existing teal Construction palette, compact mobile controls. */
+#fccDistrictPlans{--fcc-accent:#49c9ba;display:grid;gap:10px}
+#fccDistrictPlans h2,#fccDistrictPlans h3,#fccDistrictPlans p{margin:0}
+#fccDistrictPlans .fcc-heading{display:flex;justify-content:space-between;align-items:center}
+#fccDistrictPlans .fcc-actions{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+#fccDistrictPlans button{font:inherit;font-size:12px;padding:8px 10px;border:1px solid #3c6c70;border-radius:8px;color:inherit;background:#142b34;cursor:pointer}
+#fccDistrictPlans button:disabled{opacity:.5;cursor:default}
+#fccDistrictPlans .fcc-plan,#fccDistrictPlans .fcc-editor{background:rgba(21,42,53,.65);border:1px solid #345663;border-radius:13px;padding:11px;display:grid;gap:7px}
+#fccDistrictPlans header,#fccDistrictPlans .fcc-task-top,#fccDistrictPlans summary{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#fccDistrictPlans header strong,#fccDistrictPlans .fcc-task-top strong,#fccDistrictPlans summary b{color:var(--fcc-accent);white-space:nowrap}
+#fccDistrictPlans small{display:block;color:#9bb7c5;font-size:11px;line-height:1.4}
+#fccDistrictPlans .fcc-track{height:7px;background:#20343e;border-radius:99px;overflow:hidden}
+#fccDistrictPlans .fcc-track span{display:block;height:100%;background:var(--fcc-accent);border-radius:99px}
+#fccDistrictPlans .fcc-district,#fccDistrictPlans .fcc-bus{border:1px solid #35515e;border-radius:8px;padding:8px}
+#fccDistrictPlans summary{cursor:pointer;list-style:none;font-size:13px;font-weight:650}
+#fccDistrictPlans summary small{display:inline;margin-left:4px}
+#fccDistrictPlans .fcc-district .fcc-track{margin:6px 0}
+#fccDistrictPlans .fcc-task{padding:8px 0;border-top:1px solid #304b56;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 8px}
+#fccDistrictPlans .fcc-task-top{grid-column:1/-1;font-size:13px}
+#fccDistrictPlans input[type=range]{width:100%;min-width:0;accent-color:var(--fcc-accent)}
+#fccDistrictPlans .fcc-check{font-size:11px;white-space:nowrap;display:flex;align-items:center;gap:3px}
+#fccDistrictPlans .fcc-check input{accent-color:var(--fcc-accent)}
+#fccDistrictPlans textarea{width:100%;box-sizing:border-box;background:#0b1922;color:#d7e6ec;border:1px solid #42616e;border-radius:8px;padding:8px;font:12px/1.45 monospace;resize:vertical}
+#fccDistrictPlans .fcc-bank{margin:8px 0;font-size:12px}
+#fccDistrictPlans .fcc-lanes{display:flex;gap:4px}
+#fccDistrictPlans .fcc-lanes span{flex:1;min-width:0;overflow-wrap:anywhere;text-align:center;padding:8px 2px;border:1px solid;border-radius:5px;font-size:10px;font-weight:600}
+#fccDistrictPlans .fcc-belt{border-color:#6094d0!important;background:#1d3b66}
+#fccDistrictPlans .fcc-pipe{border-color:#40b7c8!important;background:#164450}
+#fccDistrictPlans .fcc-gap{text-align:center;border-bottom:1px dashed #536976;padding:2px}
+.fcc-mode-buttons{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.fcc-mode-buttons button{flex:1;padding:8px 10px;border:1px solid #3f6487;border-radius:8px;color:inherit;background:#13283c;font:inherit;font-size:13px}
+.fcc-mode-buttons button[aria-pressed=true]{border-color:#75b9fa;background:#214c79}

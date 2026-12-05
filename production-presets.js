@@ -18,7 +18,7 @@ const nextNice=n=>STEPS.find(x=>x>=n-1e-8)||25000;
 const clamp=n=>Math.max(1,Math.min(25000,n));
 function recommendation(id,recipes,tier=.75){
  const recipe=recipes[id];if(!recipe)throw Error('Unsupported recipe');
- const speed=recipe[3]==='asm'?Number(tier):recipe[3]==='furnace'?2:1;
+ const speed=recipe[3]==='foundry'?4:recipe[3]==='asm'?Number(tier):recipe[3]==='furnace'?2:1;
  if(!Number.isFinite(speed)||speed<=0)throw Error('Invalid crafting speed');
  const perMachine=recipe[2]*60*speed/recipe[1];
  const fixed=Object.prototype.hasOwnProperty.call(KNOWN,id);

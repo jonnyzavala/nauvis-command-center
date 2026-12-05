@@ -1,6 +1,6 @@
 {
-  "name": "NAUVIS Command Center",
-  "short_name": "NAUVIS",
+  "name": "Factorio Command Center",
+  "short_name": "FCC",
   "description": "Local-first Factorio factory planner",
   "start_url": "./index.html",
   "scope": "./",
