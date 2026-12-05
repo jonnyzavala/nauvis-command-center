@@ -512,14 +512,15 @@ function mount(target,result,cardKey,options={}){
  const allocationKey=cardKey+'|'+result.id;
  const allocation=savedPlan?new Map(Object.entries(savedPlan.counts)):(root.NauvisRatioFlow.beltAllocationByCard.get(allocationKey)||new Map());
  if(!savedPlan)root.NauvisRatioFlow.beltAllocationByCard.set(allocationKey,allocation);
+ const machineReview='<div class="flow-machine-review"><div class="flow-machine-grid">'+graph.nodes.filter(n=>n.type==='machine').map(n=>'<div class="flow-machine-chip" data-flow-review="'+escapeHTML(n.key)+'"'+(n.built!==undefined?' data-built-state="'+(n.built>=n.count?'done':n.built>0?'partial':'waiting')+'"':'')+' style="--node-color:'+nodeColor(n)+'">'+itemGlyph(n.recipe,27)+'<strong>'+(n.built!==undefined?formatted(n.built)+'/':'')+formatted(n.count)+'</strong><span>'+escapeHTML(n.label)+'</span></div>').join('')+'</div></div>';
  holder.innerHTML=
   '<div class="ratio-flow-top"><h3>Production flow</h3>'+
   '<div class="ratio-flow-total">'+result.roundedTotal+'<small>machines total</small></div></div>'+
-  '<div class="flow-machine-review"><div class="flow-machine-grid">'+graph.nodes.filter(n=>n.type==='machine').map(n=>'<div class="flow-machine-chip" data-flow-review="'+escapeHTML(n.key)+'"'+(n.built!==undefined?' data-built-state="'+(n.built>=n.count?'done':n.built>0?'partial':'waiting')+'"':'')+' style="--node-color:'+nodeColor(n)+'">'+itemGlyph(n.recipe,27)+'<strong>'+(n.built!==undefined?formatted(n.built)+'/':'')+formatted(n.count)+'</strong><span>'+escapeHTML(n.label)+'</span></div>').join('')+'</div></div>'+
+  (options.progress?machineReview:'')+
   '<div class="ratio-flow-controls"><div class="ratio-flow-options" data-flow-options>'+
   '<label class="ratio-flow-input-toggle"><input data-flow-input-toggle type="checkbox"'+(inputVisible?' checked':'')+'><span>Inputs</span></label>'+
   '<label class="ratio-flow-input-toggle"><input data-flow-upstream-toggle type="checkbox"'+(upstream?' checked':'')+'><span>Upstream tree</span></label><label class="ratio-flow-input-toggle"><input data-flow-belt-toggle type="checkbox"'+(beltMode?' checked':'')+'><span>Show belts</span></label></div></div>'+
-  '<div data-flow-display></div>'+
+  '<div data-flow-display></div>'+(!options.progress?'<details class="fcc-machine-breakdown"><summary>Machine breakdown · '+result.roundedTotal+' machines</summary>'+machineReview+'</details>':'')+
   '<section class="flow-belt-allocation" data-flow-belt-allocation hidden><div class="flow-belt-controls flow-belt-slider" data-flow-belt-controls><label>Belt tier <strong data-flow-belt-tier-label></strong><input type="range" min="0" max="3" step="1" value="'+tierList.indexOf(beltTier)+'" data-flow-belt-tier aria-label="Belt tier"></label><div class="flow-belt-tier-labels"><span>Yellow</span><span>Red</span><span>Blue</span><span>Green</span></div><button type="button" class="flow-capacity-reset" data-flow-belt-reset>Fit belts to demand</button></div><div data-flow-belt-summary></div></section>';
  const display=holder.querySelector('[data-flow-display]');
  const checkbox=holder.querySelector('[data-flow-input-toggle]');

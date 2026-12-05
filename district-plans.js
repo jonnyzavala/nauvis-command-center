@@ -133,24 +133,27 @@ function refreshHub(){
  if(!picker)return;const plans=read(),arrays=root.NauvisProjects?.constructionChoices?.()||(Array.isArray(factory.projects)?factory.projects.filter(p=>p?.id&&p.status!=='archived'&&!p.historyHidden&&p.type!=='deployment'&&Array.isArray(p.tasks)&&!p.tasks.some(t=>t.kind==='asset')):[]);
  const options=['arrays','districts',...arrays.map(p=>'array:'+p.id),...plans.map(p=>'district:'+p.id)];
  if(!options.includes(choice))choice=choice.startsWith('district:')?'districts':'arrays';
+ if(choice==='districts'&&plans.length)choice='district:'+plans[0].id;
  const district=isDistrict(choice);
- picker.innerHTML=district?'<option value="districts">District plan tools</option>'+plans.map(p=>'<option value="district:'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.planet)+'</option>').join(''):'<option value="arrays">All production arrays</option>'+arrays.map(p=>'<option value="array:'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');
+ picker.innerHTML=district?(plans.length?'':'<option value="districts">No district plans yet</option>')+plans.map(p=>'<option value="district:'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.planet)+'</option>').join(''):'<option value="arrays">All production arrays</option>'+arrays.map(p=>'<option value="array:'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');
  picker.value=choice;
  types?.querySelectorAll('[data-fcc-construction-type]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fccConstructionType===(district?'districts':'arrays'))));
  const newProject=document.getElementById('projectsGoPlanner'),newDistrict=document.getElementById('fccNewDistrict');if(newProject)newProject.hidden=district;if(newDistrict)newDistrict.hidden=!district;
- host.hidden=!district;document.getElementById('projectsOverview').hidden=district;
+ document.getElementById('fccDistrictActions').hidden=!district;document.getElementById('fccLoadVulcanus').hidden=plans.some(p=>p.id===bundled.id);host.hidden=!district;document.getElementById('projectsOverview').hidden=district;
  const selectedArray=choice.startsWith('array:')?choice.slice(6):null;
  document.querySelectorAll('#projectsList [data-project-card]').forEach(el=>el.hidden=selectedArray!==null&&el.dataset.projectCard!==selectedArray);
  const summary=document.getElementById('projectsSummary');if(summary)summary.hidden=selectedArray!==null;
- for(const plan of host.querySelectorAll('.fcc-plan[data-fcc-readonly="false"]'))plan.hidden=choice!=='district:'+plan.dataset.fccPlanId;
+ for(const plan of host.querySelectorAll('.fcc-plan[data-fcc-readonly="false"]'))plan.hidden=preview!==null||choice!=='district:'+plan.dataset.fccPlanId;
  const share=document.getElementById('projectsExportAll');if(share)share.hidden=district;
  const exportDistrict=document.getElementById('fccExportSelected');if(exportDistrict)exportDistrict.hidden=!choice.startsWith('district:');
- const tools=host.querySelector('.fcc-district-management');if(tools)tools.hidden=choice!=='districts';const editor=host.querySelector('[data-fcc-preview]');if(editor)editor.hidden=choice!=='districts'&&editing!==choice.slice(9);
+ const editor=host.querySelector('[data-fcc-preview]');if(editor)editor.hidden=!district||preview===null;
  scheduleSticky();scheduleFlow();
 }
 function selectChoice(value){choice=value;refreshHub();lastChoice[isDistrict(choice)?'districts':'arrays']=choice;try{localStorage.setItem('fcc-construction-choice',choice);localStorage.setItem('fcc-construction-types',JSON.stringify(lastChoice))}catch{}}
 types?.addEventListener('click',e=>{const b=e.target.closest('[data-fcc-construction-type]');if(!b)return;selectChoice(lastChoice[b.dataset.fccConstructionType]||b.dataset.fccConstructionType);root.scrollTo?.({top:0,behavior:'instant'})});
 picker?.addEventListener('change',()=>{selectChoice(picker.value);root.scrollTo?.({top:0,behavior:'instant'})});
+document.getElementById('fccImportDistrict')?.addEventListener('click',()=>host.querySelector('[data-fcc-file-input]')?.click());
+document.getElementById('fccLoadVulcanus')?.addEventListener('click',()=>open(bundled));
 document.getElementById('fccNewDistrict')?.addEventListener('click',()=>open({...template,id:uid()}));
 document.getElementById('fccExportSelected')?.addEventListener('click',()=>{const p=read().find(p=>'district:'+p.id===choice);if(p)download(p)});
 root.FCCConstruction={refresh:refreshHub,select:selectChoice,choice:()=>choice};
@@ -332,7 +335,7 @@ function selectDistrict(id,index){
 }
 function render(){
  const plans=read();
- host.innerHTML='<div class="fcc-district-management"><div class="fcc-heading"><div><h2>District plan tools</h2><p class="small">Create or import a multi-recipe planetary checklist.</p></div></div><div class="fcc-actions"><button data-fcc-new>New / paste plan</button><button data-fcc-file>Import JSON file</button><button data-fcc-vulcanus '+(plans.some(p=>p.id===bundled.id)?'disabled':'')+'>Load Vulcanus master plan</button></div></div><input data-fcc-file-input type="file" accept=".json,application/json" hidden><p data-fcc-status role="status" class="small"></p><div data-fcc-preview></div>'+plans.map(p=>planMarkup(p)).join('')+(plans.length?'':'<p class="small">No imported districts yet. Load the included Vulcanus plan, or paste a plan from ChatGPT.</p>');
+ host.innerHTML='<input data-fcc-file-input type="file" accept=".json,application/json" hidden><p data-fcc-status role="status" class="small"></p><div data-fcc-preview></div>'+plans.map(p=>planMarkup(p)).join('')+(plans.length?'':'<p class="small">No imported districts yet. Load the included Vulcanus plan, or paste a plan from ChatGPT.</p>');
  const pv=host.querySelector('[data-fcc-preview]');
  if(preview!==null)pv.innerHTML='<div class="fcc-editor"><h3>'+ (editing?'Edit district plan':'Import / create district plan')+'</h3><p class="small">Paste or edit FCC JSON. The preview is validated before saving. Import appends a plan, never replaces your factory or existing projects.</p><details class="fcc-json-source" open><summary>Plan source · edit JSON</summary><textarea data-fcc-json rows="9" spellcheck="false" aria-label="District plan JSON">'+esc(preview)+'</textarea></details><div class="fcc-actions"><button data-fcc-validate>Preview</button><button data-fcc-save disabled>Save to Construction</button><button data-fcc-cancel>Cancel</button></div><div data-fcc-preview-summary class="small" role="status"></div><div data-fcc-preview-visual></div></div>';
  refreshHub();

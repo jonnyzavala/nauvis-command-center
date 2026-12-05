@@ -271,3 +271,7 @@
 #fccDistrictPlans .fcc-mini-flow-scroll .fcc-flow-card>strong,#fccDistrictPlans .fcc-mini-flow-scroll .fcc-flow-goal>strong{font-size:20px;text-align:center;line-height:1}
 #fccDistrictPlans .fcc-mini-flow-scroll .fcc-track{height:6px}
 #fccDistrictPlans .fcc-mini-flow-scroll .fcc-map-node[aria-pressed=true]{border-color:var(--district);box-shadow:0 0 0 5px var(--district)}
+
+#fccConstructionHub .deployment-actions[hidden],#fccConstructionHub .deployment-actions:not(#fccDistrictActions):has(#projectsGoPlanner[hidden]){display:none!important}
+#fccConstructionHub #fccDistrictActions button{font-size:12px;padding:7px 5px;min-height:34px}
+#fccConstructionHub #fccDistrictActions button[hidden]{display:none!important}

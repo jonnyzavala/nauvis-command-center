@@ -54,3 +54,5 @@
 .common-nuclear-stats{display:none}
 @media(min-width:700px){.common-reference-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.common-reference:has(.common-flow[style*="--cols:3"]){grid-column:1/-1}.common-flow{grid-template-rows:repeat(var(--rows),minmax(88px,auto))}}
 @media(max-width:380px){.common-flow-node{padding:4px;margin:7px 6%}.common-flow-node-top{gap:3px}.common-flow-node-top img,.common-flow-node-top svg{width:19px;height:19px}.common-flow-node .common-flow-node-top>strong{font-size:15px}}
+
+.common-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
