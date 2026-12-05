@@ -110,8 +110,8 @@ test('recipe ratio panels exist on existing workspaces without a sixth tab',()=>
  assert.equal((html.match(/<details[^>]*data-ratio-explorer="/g)||[]).length,3);
  assert.equal((html.match(/<button data-view=/g)||[]).length,0);
  assert.equal((html.match(/<button[^>]*data-focus-view="(?:build|factory|log)"/g)||[]).length,3);
- assert.match(html,/href="\.\/recipe-ratios\.css\?v=1\.1\.31"/);
- assert.match(html,/src="\.\/recipe-ratios\.js\?v=1\.1\.31" defer/);
+ assert.match(html,/href="\.\/recipe-ratios\.css\?v=1\.1\.32"/);
+ assert.match(html,/src="\.\/recipe-ratios\.js\?v=1\.1\.32" defer/);
 });
 test('send is an explicit hypothetical Build Next update, never a machine inventory write',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','recipe-ratios.js'),'utf8');
