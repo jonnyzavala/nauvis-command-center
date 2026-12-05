@@ -567,10 +567,10 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   const mainGoal=()=>w.document.querySelector(mainFlow+' [data-fcc-goal-pct]').textContent;
   const miniGoal=()=>mini().querySelector('[data-fcc-goal-pct]').textContent;
   assert(mainGoal()===miniGoal(),'Main and mini goal show same project progress');
-  const row=snap(w).plan.fccDistrictPlans[0].districts[5].rows[1],slider=live+' [data-fcc-district="5"] [data-fcc-slider][data-r="1"]';
-  set(w,slider,String(row.built===row.target?row.built-1:row.built+1),'input');
+  const row=snap(w).plan.fccDistrictPlans[0].districts[5].rows[1],districtSlider=live+' [data-fcc-district="5"] [data-fcc-slider][data-r="1"]';
+  set(w,districtSlider,String(row.built===row.target?row.built-1:row.built+1),'input');
   assert(mainGoal()===miniGoal()&&mainGoal()===w.document.querySelector(live+' [data-fcc-sticky-pct]').textContent,'Mini and main goal follow live slider preview without separate data');
-  set(w,slider,String(row.built),'input');
+  set(w,districtSlider,String(row.built),'input');
   click(w,live+' [data-fcc-mini-toggle]');
   assert(mini().hidden,'Mini map can collapse while sticky progress remains');
   click(w,live+' [data-fcc-mini-toggle]');
@@ -587,6 +587,8 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
  }catch(err){await fetch('/__result',{method:'POST',body:JSON.stringify({ok:false,error:err.stack||String(err),checks})})}
 })();
 </script></body></html>`;
+// Fail immediately on malformed embedded test JavaScript rather than waiting for a browser timeout.
+for(const script of harness.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g))new (require('node:vm').Script)(script[1]);
 (async()=>{
  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'nauvis-smoke-'));
  let resolveResult,lastCheckpoint='No assertions reached';
