@@ -126,3 +126,11 @@
 #fccDistrictPlans .fcc-plan-tools{border-top:1px solid var(--map-line);padding-top:5px}
 @media(min-width:700px){#fccDistrictPlans .fcc-command-map{grid-template-columns:repeat(4,minmax(0,1fr))}#fccDistrictPlans .fcc-task-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:390px){.fcc-planet-switch .fcc-orb{width:34px}#fccDistrictPlans .fcc-planet-hero .fcc-orb{width:43px}#fccDistrictPlans .fcc-ring{width:56px;height:56px}#fccDistrictPlans .fcc-ring b{font-size:17px}#fccDistrictPlans .fcc-planet-title h3{font-size:14px}#fccDistrictPlans .fcc-task-controls{grid-template-columns:25px minmax(0,1fr) 25px auto}}
+
+/* Keep the primary production flow above the mobile fold. */
+.fcc-planet-switch{margin:4px 0 5px;gap:6px}
+.fcc-planet-switch button{padding:5px 8px;gap:7px}
+.fcc-planet-switch .fcc-orb{width:32px}
+.fcc-world-brief{padding:4px 7px;margin:0 0 4px;font-size:10px;gap:3px}
+.fcc-world-brief b{font-size:10px}
+[data-fcc-planner-world=nauvis] .fcc-world-brief{display:none}
