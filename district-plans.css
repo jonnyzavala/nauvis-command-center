@@ -209,3 +209,22 @@
 #fccDistrictPlans .fcc-flow-routes ul{display:grid;gap:5px;padding:0 5px 0 19px;margin:6px 0}
 #fccDistrictPlans .fcc-flow-routes li small{display:block;color:#b8cbd4}
 #fccDistrictPlans .fcc-flow-caption{font-size:10px;color:#9fb5c1}
+
+#fccConstructionTypes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:3px 0 8px}
+#fccConstructionTypes button{min-width:0;padding:9px 5px;border:1px solid #466a70;border-radius:8px;background:#132b34;color:#b8cbd0;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+#fccConstructionTypes button[aria-pressed=true]{border-color:#83d6c6;background:#254941;color:#e0fff5;box-shadow:inset 0 -2px 0 #83d6c6}
+#fccConstructionTypes button[data-fcc-construction-type=districts][aria-pressed=true]{border-color:#ffa96f;background:#47382e;color:#ffe2c8;box-shadow:inset 0 -2px 0 #ffa96f}
+#fccConstructionHub [hidden]{display:none!important}
+
+/* Planner-style left-to-right dependency map, separate from the progress grid. */
+#fccDistrictPlans .fcc-map-slider{display:flex;align-items:center;gap:5px;justify-content:center;border:1px solid var(--map-line);background:#182b32;border-radius:8px;padding:5px;min-width:0;color:#efdbca;font-size:10px;font-weight:700}
+#fccDistrictPlans .fcc-map-slider input{width:42px;min-width:24px;max-width:48px;accent-color:var(--world);margin:0;cursor:pointer}
+#fccDistrictPlans .fcc-flow-direction{display:flex;justify-content:space-between;gap:5px;color:var(--world);font-size:9px;font-weight:750;letter-spacing:.06em}
+#fccDistrictPlans .fcc-flow-scroll{overflow-x:auto;max-width:100%;min-width:0;border:1px solid var(--map-line);border-radius:10px;scrollbar-width:thin;scrollbar-color:var(--world) #17252d;background:#12252e}
+#fccDistrictPlans .fcc-flowchart{grid-template-columns:repeat(var(--flow-cols),minmax(88px,1fr));grid-template-rows:repeat(2,minmax(86px,auto));grid-auto-rows:minmax(86px,auto);width:max(100%,calc(var(--flow-cols) * 110px + 12px));box-sizing:border-box;gap:32px 22px;padding:25px 12px;border:0;border-radius:0;background:#12252e;min-height:0}
+#fccDistrictPlans .fcc-flow-node>.fcc-flow-card{display:grid;align-content:center;gap:3px;min-height:86px;padding:5px;border-radius:5px;background:linear-gradient(145deg,#253844,#152830);border:1px solid color-mix(in srgb,var(--district) 55%,#344956);box-shadow:inset 0 1px 0 #ffffff30,0 2px 4px #0003}
+#fccDistrictPlans .fcc-flow-node>.fcc-flow-card[aria-pressed=true]{border-color:var(--district);box-shadow:0 0 6px color-mix(in srgb,var(--district) 60%,transparent)}
+#fccDistrictPlans .fcc-flow-node .fcc-node-top b{font-size:13px;letter-spacing:-.025em}
+#fccDistrictPlans .fcc-flow-node .fcc-flow-card>strong{font-size:10px;line-height:1.13}
+#fccDistrictPlans .fcc-flow-card .fcc-track{height:3px;margin:0}
+#fccDistrictPlans .fcc-flow-card small{font-size:9px}
