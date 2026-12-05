@@ -48,7 +48,7 @@ test('existing tab navigation, sync, and offline cached code remain intact',()=>
  assert.equal((html.match(/<button data-view=/g)||[]).length,0);
  assert.equal((html.match(/<button[^>]*data-focus-view="(?:build|factory|log)"/g)||[]).length,3);
  assert.match(html,/sync\/cloud-sync\.js/);
- const uiVersion=html.match(/Nauvis Command Center v(\d+(?:\.\d+)+)/)?.[1];
+ const uiVersion=html.match(/Factorio Command Center v(\d+(?:\.\d+)+)/)?.[1];
  const cacheVersion=worker.match(/const VERSION='nauvis-shell-v(\d+)';/)?.[1];
  assert.ok(uiVersion,'The UI needs a visible version');
  const [major,minor,...patch]=uiVersion.split('.');
