@@ -74,12 +74,12 @@ test('three top-level tabs retain distinct primary destinations',()=>{
 });
 test('preset scripts and styling precache offline without any data schema changes',()=>{
  const worker=read('service-worker.js');
- assert.match(html,/src="\.\/production-presets\.js\?v=1\.1\.34"/);
- assert.match(html,/href="\.\/preset-v026\.css\?v=1\.1\.34"/);
- assert.match(worker,/nauvis-shell-v10134/);
+ assert.match(html,/src="\.\/production-presets\.js\?v=1\.1\.35"/);
+ assert.match(html,/href="\.\/preset-v026\.css\?v=1\.1\.35"/);
+ assert.match(worker,/nauvis-shell-v10135/);
  assert.match(worker,/production-presets\.js/);
  assert.match(worker,/preset-v026\.css/);
- assert.match(html,/Factorio Command Center v1\.1\.34/);
+ assert.match(html,/Factorio Command Center v1\.1\.35/);
  assert.match(html,/version:7,plan:factory,guide,setup,balancePrefs/);
 });
 
