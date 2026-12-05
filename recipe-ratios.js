@@ -292,7 +292,7 @@ function buildView(result,card){
     selectField('machine','Assembler tier',tiers,state.machine)+
     selectField('source','Upstream production',[['bus','Bus-fed: produce local intermediates'],['raw','Raw: include smelting + chemicals'],['direct','Only this recipe · incoming inputs']],state.source)+
     selectField('belt','Default feeder belt',[['900','Yellow · 900/min'],['1800','Red · 1,800/min'],['2700','Blue · 2,700/min']],state.belt)+'</div>'+advanced+
-    '<p class="ratio-muted">'+escape(rec.rationale)+'</p></div></details>';
+    '<p class="ratio-muted">'+escape(rec.rationale)+'</p><button type="button" data-fcc-profile-jump>Edit machine profile →</button></div></details>';
  const tableRows=result.entries.map(x=>
     '<tr><td><span class="ratio-cell-item">'+itemGlyph(x.key,30)+'<strong>'+escape(x.name)+'</strong></span><div class="ratio-muted">'+machineName(x.kind)+'</div></td>'+
     '<td>'+number(x.needed)+'</td><td>'+number(x.perMachine)+'</td><td>'+precision(x.exact)+'</td><td class="ratio-rounded">'+x.count+'</td></tr>'
@@ -314,7 +314,7 @@ function buildView(result,card){
  }).join('');
  const output=result.outputStream;
  const outputDesc=output.isFluid?'Output uses pipes; pipe throughput not modeled':(output.belts+' × '+(result.belt===900?'yellow':result.belt===1800?'red':'blue')+' belt'+(output.belts===1?'':'s')+' for final output');
- return fieldset+
+ return '<div class="fcc-plan-setup">'+fieldset+'</div>'+
   '<div data-ratio-flow-root class="ratio-flow-root"></div>'+
   '<div class="ratio-primary-actions"><button class="ratio-save-project" data-ratio-project-save type="button">Add to Construction <span aria-hidden="true">→</span></button><button type="button" data-fcc-district-save>Export / district plan</button></div>'+
   upgradePanel(result)+settings+lanePanel(result)+
@@ -357,6 +357,7 @@ function renderCard(card){
    const pick=target.querySelector('[data-ratio-field="id"]');if(pick){pick.value=item.dataset.recipePick;pick.dispatchEvent(new Event('change',{bubbles:true}))}
   });
   const errorText=err=>{const note=target.querySelector('[data-ratio-error]');if(note){note.textContent=err.message;note.hidden=false;}};
+  target.querySelector('[data-fcc-profile-jump]')?.addEventListener('click',()=>{root.FCCPlannerTabs?.show('reference');document.querySelector('[data-common-tab="profile"]')?.click();window.scrollTo(0,0)});
   target.querySelectorAll('[data-fcc-mode]').forEach(b=>b.addEventListener('click',()=>{
    const prevMode=mode,prevCount=machineCount,prevRate=state.rate;
    try{if(b.dataset.fccMode==='machines'){machineCount=Math.max(1,result.entries.find(r=>r.key===state.id)?.count||1);mode='machines';syncRate();}else{mode='output';state.preset='custom';}renderAll();}catch(err){mode=prevMode;machineCount=prevCount;state.rate=prevRate;errorText(err);}
@@ -444,6 +445,7 @@ root.NauvisRatioExplorer={refresh:renderAll,currentResult,applyProfile(profile){
   recipeFilter='';recipeCategory='all';upgradeCount=null;rememberRecipe(state.id);
   renderAll();
  },openAt(view){
+ if(view==='build')root.FCCPlannerTabs?.show('production');
  const card=document.querySelector('[data-ratio-explorer="'+view+'"]');
  if(card){card.open=true;renderCard(card)}
 }};
