@@ -77,8 +77,13 @@ function baseRouteLayout(columns,links,vertical=true,options={}){
  const nodes=new Map(),outgoing=new Map(),incoming=new Map();
  columns.forEach((col,i)=>col.forEach((n,j)=>{nodes.set(n.key,{key:n.key,stage:i,index:j});outgoing.set(n.key,[]);incoming.set(n.key,[])}));
  const edges=links.map((e,i)=>({...e,i,source:nodes.get(e.from),target:nodes.get(e.to)}));
- const span=Math.max(cross,...columns.map(col=>col.length*cross+Math.max(0,col.length-1)*spacing));
- const localCross=n=> (span-(columns[n.stage].length*cross+Math.max(0,columns[n.stage].length-1)*spacing))/2+n.index*(cross+spacing);
+ const degree=key=>edges.filter(e=>e.from===key||e.to===key).length;
+ const stageSpacing=columns.map(col=>spacing+(options.network&&col.length>1?Math.min(30,5*Math.max(...col.map(n=>degree(n.key)))):0));
+ const stageSpan=columns.map((col,i)=>col.length*cross+Math.max(0,col.length-1)*stageSpacing[i]);
+ const span=Math.max(cross,...stageSpan);
+ const localCross=n=>(span-stageSpan[n.stage])/2+n.index*(cross+stageSpacing[n.stage]);
+ const stageDepth=columns.map(col=>primary+(options.network&&col.length>1?26:0));
+ const primaryOffset=n=>!options.network||columns[n.stage].length<2?0:26*n.index/(columns[n.stage].length-1);
  const gapTracks=Array.from({length:Math.max(0,columns.length-1)},()=>[]);
  const rails=[[],[]],groups=[];
  const center=n=>localCross(n)+cross/2;
@@ -120,20 +125,20 @@ function baseRouteLayout(columns,links,vertical=true,options={}){
  const left=margin(0),right=margin(1),totalCross=left+span+right;
  const rowStart=[];let totalPrimary=pad;
  for(let i=0;i<columns.length;i++){
-  rowStart.push(totalPrimary);totalPrimary+=primary;
+  rowStart.push(totalPrimary);totalPrimary+=stageDepth[i];
   if(i<columns.length-1)totalPrimary+=Math.max(30,24+gapTracks[i].length*trackPitch);
  }
  totalPrimary+=pad;
  const xy=(c,p)=>vertical?{x:c,y:p}:{x:p,y:c};
  const boxes=Array.from(nodes.values()).map(n=>{
-  n.c=left+localCross(n);n.p=rowStart[n.stage];
+  n.c=left+localCross(n);n.p=rowStart[n.stage]+primaryOffset(n);
   return {key:n.key,...xy(n.c,n.p),w:nodeW,h:nodeH};
  });
  const inputPort=(n,e)=>{
   const list=incoming.get(n.key),i=list.indexOf(e);
   return n.c+10+(cross-20)*(i+1)/(list.length+1);
  };
- const channel=(stage,index)=>rowStart[stage]+primary+12+index*trackPitch;
+ const channel=(stage,index)=>rowStart[stage]+stageDepth[stage]+12+index*trackPitch;
  const routes=[],bundles=[];
  for(const g of groups){
   const a=g.source;
@@ -259,13 +264,13 @@ function betterRoute(candidate,previous){
 }
 // Barycentric sweeps propose node orders, then score local swaps and channel choices.
 // Keep the original routing as a fallback; optimization must never worsen its score.
-function optimizeLayout(columns,links,vertical=true){
+function optimizeLayout(columns,links,vertical=true,layoutOptions={}){
  const copy=cols=>cols.map(col=>col.slice());
- const baseline=baseRouteLayout(columns,links,vertical);
- let best={layout:baseline,score:routingScore(baseline),columns:copy(columns),options:{}};
+ const baseline=baseRouteLayout(columns,links,vertical,layoutOptions);
+ let best={layout:baseline,score:routingScore(baseline),columns:copy(columns),options:{...layoutOptions}};
  if(!links.length)return best.layout;
  const evaluate=(cols,opts)=>{
-  const layout=baseRouteLayout(cols,links,vertical,opts);
+  const layout=baseRouteLayout(cols,links,vertical,{...layoutOptions,...opts});
   const candidate={layout,score:routingScore(layout),columns:copy(cols),options:opts};
   if(betterRoute(candidate,best))best=candidate;
  };
@@ -310,11 +315,42 @@ function optimizeLayout(columns,links,vertical=true){
  }
  return best.layout;
 }
-function routeLayout(columns,links,vertical=true){return optimizeLayout(columns,links,vertical)}
+function routeLayout(columns,links,vertical=true,options={}){return optimizeLayout(columns,links,vertical,options)}
+const FLOW_DIRECTIONS=[['auto','Auto'],['down','↓'],['up','↑'],['right','→'],['left','←']];
+const validDirection=d=>FLOW_DIRECTIONS.some(([key])=>key===d)?d:'auto';
+function flipFlowLayout(layout,direction){
+ const reverse=direction==='up'||direction==='left';
+ const point=p=>!reverse?{...p}:direction==='up'?{...p,y:layout.height-p.y}:{...p,x:layout.width-p.x};
+ const box=b=>!reverse?{...b}:direction==='up'?{...b,y:layout.height-b.y-b.h}:{...b,x:layout.width-b.x-b.w};
+ const route=r=>({...r,points:r.points.map(point)});
+ return {...layout,direction,boxes:layout.boxes.map(box),routes:(layout.routes||[]).map(route),bundles:(layout.bundles||[]).map(bundle=>({...bundle,routes:bundle.routes.map(route),paths:bundle.paths.map(route),junctions:bundle.junctions.map(point),source:point(bundle.source),terminals:bundle.terminals.map(t=>({...t,point:point(t.point)}))}))};
+}
+function chooseFlowLayout(layouts,width,height,direction='auto',previous=null){
+ direction=validDirection(direction);const fit=l=>Math.min(1,Math.max(1,width)/l.width,Math.max(1,height)/l.height);
+ const down=layouts[0],right=layouts[1];let actual=direction;
+ if(direction==='auto'){
+  const d=fit(down),r=fit(right);
+  // A little hysteresis prevents tiny layout/browser chrome changes from swapping axes.
+  actual=d>=r?'down':'right';
+  if(previous==='down'&&d>=r*.98)actual='down';
+  if(previous==='right'&&r>=d*.98)actual='right';
+ }
+ const base=actual==='down'||actual==='up'?down:right;
+ return {...flipFlowLayout(base,actual),scale:fit(base)};
+}
 function fitLayout(columns,links,availableWidth,availableHeight,cachedLayouts){
- const width=Math.max(1,availableWidth),height=Math.max(1,availableHeight);
- const layouts=(cachedLayouts||[routeLayout(columns,links,true),routeLayout(columns,links,false)]).map(layout=>({...layout,scale:Math.min(1,width/layout.width,height/layout.height)}));
- return layouts[0].scale>=layouts[1].scale?layouts[0]:layouts[1];
+ return chooseFlowLayout(cachedLayouts||[routeLayout(columns,links,true),routeLayout(columns,links,false)],availableWidth,availableHeight);
+}
+// Read CSS layout dimensions, not the shrinking visual viewport during pinch zoom.
+function flowViewportMetrics(viewport,win,previous){
+ const doc=win.document,rotation=win.screen?.orientation?.type||String(win.orientation??'');
+ if(previous&&win.visualViewport?.scale>1.01&&rotation===previous.rotation)return previous;
+ const width=viewport.clientWidth,screenHeight=doc.documentElement.clientHeight||win.innerHeight||800;
+ const chromeHeight=doc.querySelector('.command-chrome')?.offsetHeight||0;
+ return {width,height:Math.max(120,Math.floor(screenHeight-chromeHeight-36)),rotation};
+}
+function flowDirectionMarkup(current,attribute='data-flow-direction'){
+ return '<div class="flow-direction-control" role="group" aria-label="Production flow direction"><span class="flow-direction-label">Direction</span>'+FLOW_DIRECTIONS.map(([key,label])=>'<button type="button" '+attribute+'="'+key+'" aria-label="'+(key==='auto'?'Automatically fit direction':key==='down'?'Flow down':key==='up'?'Flow up':key==='right'?'Flow right':'Flow left')+'" aria-pressed="'+(key===current)+'">'+label+'</button>').join('')+'<small data-flow-direction-status aria-live="polite"></small></div>';
 }
 // Focus is separate from layout: highlighting never changes geometry or rates.
 const edgeKey=e=>e.from+'|'+e.to;
@@ -407,7 +443,7 @@ function feederLines(count,tier,a,b,capacity){
  return '<div class="physical-feeder"><div class="physical-feeder-label"><b>'+count+' × '+escapeHTML(tier)+' belt'+(count===1?'':'s')+'</b><span>'+desc+'</span></div>'+beltLines(count,tier)+'<small>'+formatted(count*capacity)+'/min physical capacity · '+(mixed?'shared ingredients':half?'one lane used':'both lanes')+'</small></div>';
 }
 
-if(typeof module==='object'&&module.exports)module.exports={incomingLogistics,makeBeltPlan,beltCapacityStatus,solidTotals,beltRequirement,downstreamRate,parallelPoints,beltLines,feederLines,buildFlowGraph,routeLayout,baseRouteLayout,routingScore,fitLayout,mergeRoutes,roundedPath,focusGraph,focusBundle,toggleSelection,focusTone};
+if(typeof module==='object'&&module.exports)module.exports={incomingLogistics,makeBeltPlan,beltCapacityStatus,solidTotals,beltRequirement,downstreamRate,parallelPoints,beltLines,feederLines,buildFlowGraph,routeLayout,baseRouteLayout,routingScore,fitLayout,chooseFlowLayout,flipFlowLayout,flowViewportMetrics,mergeRoutes,roundedPath,focusGraph,focusBundle,toggleSelection,focusTone};
 if(typeof document==='undefined')return;
 const browserViews=new Map();
 function nodeColor(node){
@@ -488,7 +524,7 @@ function mount(target,result,cardKey,options={}){
  const display=holder.querySelector('[data-flow-display]');
  const checkbox=holder.querySelector('[data-flow-input-toggle]');
  const upstreamToggle=holder.querySelector('[data-flow-upstream-toggle]');
- const state={graph,display,holder,result,cardKey,logistics,inputVisible,upstream,beltMode,beltTier,totals,allocation,selected:older?.result?.id===result.id?(older.selected||null):null,observer:null,
+ const state={graph,display,holder,result,cardKey,logistics,inputVisible,upstream,beltMode,beltTier,totals,allocation,direction:root.NauvisRatioFlow.directionByCard.get(cardKey)||'auto',selected:older?.result?.id===result.id?(older.selected||null):null,observer:null,
   cancel:null,redraw:null};
  browserViews.set(cardKey,state);
  if(options.progress){holder.classList.add('construction-flow');checkbox.closest('label').hidden=true;upstreamToggle.closest('label').hidden=true;holder.querySelector('[data-flow-belt-tier]').disabled=true;holder.querySelector('[data-flow-belt-reset]').hidden=true;holder.querySelector('[data-flow-belt-toggle]').nextElementSibling.textContent=options.beltPlan?'Show saved logistics':'Show estimated logistics';}
@@ -580,7 +616,7 @@ function drawLayout(state){
  if(!nNodes){
   display.innerHTML='<p class="ratio-muted">Enter a positive output target to see its production flow.</p>';return;
  }
- display.innerHTML='<p class="ratio-flow-hint">Tap a block to inspect rates and connections.</p>'+
+ display.innerHTML='<div class="ratio-flow-direction-row">'+flowDirectionMarkup(state.direction)+'<small class="ratio-flow-hint">Tap a block to inspect.</small></div>'+
   '<div class="ratio-flow-viewport ratio-flow-auto" tabindex="0" aria-label="Visual production chain">'+
   '<div class="ratio-flow-scaled-space"><div class="ratio-flow-canvas" style="--flow-stages:'+nCols+'">'+
   '<svg class="ratio-flow-svg" aria-hidden="true" focusable="false"></svg>'+
@@ -594,6 +630,7 @@ function drawLayout(state){
  const summary=display.querySelector('.ratio-flow-selection');
  const nodeByKey=new Map(graph.nodes.map(x=>[x.key,x]));
  const layouts=[routeLayout(columns,links,true),routeLayout(columns,links,false)];
+ let metrics=null,priorDirection=null,geometry=null,geometryKey='';
  if(!visible.has(state.selected))state.selected=null;
  let focus;
  function refreshFocus(){
@@ -626,11 +663,13 @@ function drawLayout(state){
  }
  function redraw(){
   if(document.hidden||!canvas.isConnected||!viewport.clientWidth)return;
-  const width=viewport.clientWidth;
-  const screenHeight=root.visualViewport?.height||root.innerHeight||800;
-  const chromeHeight=document.querySelector('.command-chrome')?.getBoundingClientRect().height||0;
-  const availableHeight=Math.max(120,Math.floor(screenHeight-chromeHeight-36));
-  const layout=fitLayout(columns,links,width,availableHeight,layouts);
+  metrics=flowViewportMetrics(viewport,root,metrics);
+  const key=metrics.width+'|'+metrics.height+'|'+state.direction;
+  if(geometryKey!==key||!geometry){geometry=chooseFlowLayout(layouts,metrics.width,metrics.height,state.direction,priorDirection);geometryKey=key;priorDirection=geometry.direction}
+  const layout=geometry;
+  viewport.dataset.flowDirection=layout.direction;
+  const status=display.querySelector('[data-flow-direction-status]');if(status)status.textContent=state.direction==='auto'?'Auto · '+layout.direction:'';
+
   canvas.style.width=layout.width+'px';canvas.style.height=layout.height+'px';
   canvas.style.transform='scale('+layout.scale+')';
   scaledSpace.style.width=Math.ceil(layout.width*layout.scale)+'px';
@@ -687,13 +726,14 @@ function drawLayout(state){
 
  }
  let lastDimensions='';
- function onResize(){const dims=viewport.clientWidth+'|'+Math.floor(root.visualViewport?.height||root.innerHeight||0)+'|'+Math.ceil(document.querySelector('.command-chrome')?.getBoundingClientRect().height||0);if(dims===lastDimensions)return;lastDimensions=dims;queueRedraw()}
+ function onResize(){const next=flowViewportMetrics(viewport,root,metrics);const dims=next.width+'|'+next.height+'|'+next.rotation;if(dims===lastDimensions)return;lastDimensions=dims;queueRedraw()}
  function queueRedraw(){
   if(document.hidden||!canvas.isConnected||!viewport.clientWidth)return;
   state.cancel?.();
   let id=requestAnimationFrame(redraw);
   state.cancel=()=>cancelAnimationFrame(id);
  }
+ display.querySelectorAll('[data-flow-direction]').forEach(b=>b.addEventListener('click',()=>{state.direction=validDirection(b.dataset.flowDirection);root.NauvisRatioFlow.directionByCard.set(state.cardKey,state.direction);display.querySelectorAll('[data-flow-direction]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));queueRedraw()}));
  cards.forEach(b=>b.addEventListener('click',()=>{state.selected=toggleSelection(state.selected,b.dataset.flowNode);showDetails();queueRedraw()}));
  showDetails();
  state.refreshDetails=showDetails;
@@ -706,8 +746,8 @@ function drawLayout(state){
  if(typeof ResizeObserver!=='undefined'){
   state.observer=new ResizeObserver(onResize);
   state.observer.observe(viewport);
-  const chrome=document.querySelector('.command-chrome');if(chrome)state.observer.observe(chrome);
+  // Do not observe the height of sticky chrome or its animated transforms.
  }
 }
-root.NauvisRatioFlow={incomingLogistics,makeBeltPlan,solidTotals,downstreamRate,parallelPoints,captureBeltPlan,updateProgress,updateLogisticsProgress,celebrateProgress,beltCapacityStatus,beltAllocationByCard:new Map(),beltRequirement,beltLines,feederLines,beltModeByCard:new Map(),beltTierByCard:new Map(),mount,unmount,buildFlowGraph,routeLayout,roundedPath,focusGraph,focusBundle,inputByCard:new Map(),upstreamByCard:new Map()};
+root.NauvisRatioFlow={chooseFlowLayout,flipFlowLayout,flowViewportMetrics,flowDirectionMarkup,directionByCard:new Map(),incomingLogistics,makeBeltPlan,solidTotals,downstreamRate,parallelPoints,captureBeltPlan,updateProgress,updateLogisticsProgress,celebrateProgress,beltCapacityStatus,beltAllocationByCard:new Map(),beltRequirement,beltLines,feederLines,beltModeByCard:new Map(),beltTierByCard:new Map(),mount,unmount,buildFlowGraph,routeLayout,roundedPath,focusGraph,focusBundle,inputByCard:new Map(),upstreamByCard:new Map()};
 })(typeof window==='undefined'?globalThis:window);

@@ -350,3 +350,14 @@ body[data-sensory-motion="off"] .ratio-flow-auto .ratio-flow-final::before{anima
 .upgrade-comparison-row small{font-size:10px;color:#a9c0d1}
 .upgrade-comparison-track{height:9px;background:#30495d;border-radius:6px;overflow:hidden}
 .upgrade-comparison-track>span{display:block;height:100%;border-radius:inherit;background:var(--upgrade-color)}
+
+/* Direction is independent of graph zoom and selection. */
+.ratio-flow-direction-row{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;margin:3px 0 5px}
+.flow-direction-control{display:flex;align-items:center;gap:3px;min-width:0;flex-wrap:wrap}
+.flow-direction-label{font-size:10px;color:#abc6d8;font-weight:700;margin-right:3px}
+.flow-direction-control button{border:1px solid #49677b;background:#142c3b;color:#c8dce8;border-radius:6px;min-width:27px;min-height:28px;padding:3px 5px;font:inherit;font-size:13px;font-weight:700;line-height:1;cursor:pointer;box-shadow:none}
+.flow-direction-control button[data-flow-direction=auto],.flow-direction-control button[data-fcc-flow-direction=auto]{font-size:11px}
+.flow-direction-control button[aria-pressed=true]{background:#294963;border-color:#87c8fb;color:#e5f5ff}
+.flow-direction-control small{font-size:10px;color:#aac5d8;margin-left:3px}
+.ratio-flow-direction-row>.ratio-flow-hint{font-size:10px;margin:0}
+@media(max-width:400px){.ratio-flow-direction-row>.ratio-flow-hint{display:none}.flow-direction-control button{min-height:27px}}
