@@ -113,7 +113,7 @@ test('primary tabs preserve the established workspace palette',()=>{
  assert.match(uiCSS,/button\[data-plan-target="build"\] \.plan-switch-light/);
  assert.match(uiCSS,/button\[data-plan-target="factory"\] \.plan-switch-light/);
  assert.match(projectsCSS,/\.command-chrome \.nav-track>button::after/);
- assert.ok(html.indexOf('href="./projects.css?v=1.1.33"')<html.indexOf('href="./workspace-v025.css?v=1.1.33"'));
+ assert.ok(html.indexOf('href="./projects.css?v=1.1.34"')<html.indexOf('href="./workspace-v025.css?v=1.1.34"'));
 });
 
 test('responsive gradient paints each real navigation segment',()=>{
@@ -135,11 +135,11 @@ test('gradient and icons still share the same iPhone-responsive background strat
 });
 
 test('first render loads icon system before inline rendering and caches both files offline',()=>{
- assert.ok(html.indexOf('src="./item-icons.js?v=1.1.33"')<html.indexOf('/* Verified standard recipes.'));
- assert.match(html,/href="\.\/item-icons\.css\?v=1\.1\.33"/);
- assert.match(sw,/nauvis-shell-v10133/);
+ assert.ok(html.indexOf('src="./item-icons.js?v=1.1.34"')<html.indexOf('/* Verified standard recipes.'));
+ assert.match(html,/href="\.\/item-icons\.css\?v=1\.1\.34"/);
+ assert.match(sw,/nauvis-shell-v10134/);
  assert.match(sw,/'\.\/item-icons\.js','\.\/item-icons\.css'/);
- assert.match(html,/Factorio Command Center v1\.1\.33/);
+ assert.match(html,/Factorio Command Center v1\.1\.34/);
  assert.equal((html.match(/<button data-view=/g)||[]).length,0);
  assert.equal((html.match(/<button[^>]*data-focus-view="(?:build|factory|log)"/g)||[]).length,3);
 });
