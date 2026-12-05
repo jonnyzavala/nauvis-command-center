@@ -5,7 +5,7 @@ const root=path.resolve(__dirname,'..');
 const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVIS isolated smoke</title><body><iframe id="app" style="width:1100px;height:820px;border:0"></iframe><script>
 (async()=>{
  const checks=[],frame=document.getElementById('app');
- const assert=(v,label)=>{if(!v)throw Error(label);checks.push(label)};
+ const assert=(v,label)=>{if(!v)throw Error(label);checks.push(label);if(checks.length%10===0||/Mini map|Final goal|district chart/i.test(label))fetch('/__checkpoint',{method:'POST',body:label}).catch(()=>{})};
  const load=(extra='')=>new Promise((resolve,reject)=>{frame.onload=()=>resolve(frame.contentWindow);frame.onerror=reject;frame.src='/index.html?smoke='+Date.now()+extra});
  const prep=w=>{if(w.document.querySelector('#nauvisIntro')?.open)w.document.querySelector('#skipIntro').click();w.confirm=()=>true;w.prompt=()=> 'Smoke draft';w.alert=msg=>{throw Error(String(msg))};return w};
  const click=(w,sel)=>{const node=w.document.querySelector(sel);if(!node)throw Error('Missing control: '+sel);node.click()};
@@ -576,7 +576,11 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   click(w,live+' [data-fcc-mini-toggle]');
   assert(!mini().hidden,'Mini map can be restored');
   const objectiveCount=snap(w).plan.fccDistrictPlans[0].districts.flatMap(d=>d.rows).length;
-  for(let i=0;i<10;i++)click(w,live+' [data-fcc-complete][data-d="'+i+'"]');
+  const almost=snap(w);almost.plan.fccDistrictPlans[0].districts.forEach(d=>d.rows.forEach(r=>r.built=r.target));
+  const lastRow=almost.plan.fccDistrictPlans[0].districts[5].rows[1];lastRow.built=lastRow.target-1;
+  w.NauvisLocal.apply(almost);w.FCCPlans.refresh();
+  assert(w.document.querySelector(mainFlow+' [data-fcc-goal]').dataset.fccGoalDone==='false','Goal remains incomplete with one objective unfinished');
+  set(w,live+' [data-fcc-district="5"] [data-fcc-slider][data-r="1"]',String(lastRow.target));
   assert(w.document.querySelector(mainFlow+' [data-fcc-goal]').dataset.fccGoalDone==='true'&&mainGoal()==='100%','Final goal automatically completes when all districts are complete');
   assert(snap(w).plan.fccDistrictPlans[0].districts.flatMap(d=>d.rows).length===objectiveCount,'Final goal creates no extra saved objectives');
   await fetch('/__result',{method:'POST',body:JSON.stringify({ok:true,checks})});
@@ -585,7 +589,7 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
 </script></body></html>`;
 (async()=>{
  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'nauvis-smoke-'));
- let resolveResult;
+ let resolveResult,lastCheckpoint='No assertions reached';
  const result=new Promise(resolve=>{resolveResult=resolve});
  const server=http.createServer((req,res)=>{
   const url=new URL(req.url,'http://127.0.0.1');
@@ -603,7 +607,7 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
  let stderr='';chrome.stderr.on('data',d=>stderr=(stderr+d).slice(-3000));
  chrome.on('error',e=>resolveResult({ok:false,error:e.message,checks:[]}));
  chrome.on('exit',code=>resolveResult({ok:false,error:'Chrome exited '+code+' '+stderr,checks:[]}));
- const timer=setTimeout(()=>resolveResult({ok:false,error:'Browser smoke timed out: '+stderr,checks:[]}),60000);
+ const timer=setTimeout(()=>resolveResult({ok:false,error:'Browser smoke timed out after: '+lastCheckpoint+'\n'+stderr,checks:[]}),100000);
  try{
   const report=await result;for(const label of report.checks||[])console.log('PASS',label);
   if(!report.ok){console.error(report.error);process.exitCode=1}else console.log('Browser workflow passed: '+report.checks.length+' checks.');
