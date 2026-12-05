@@ -1,0 +1,75 @@
+/* FCC compact power reference. Scoped styles, no background animations. */
+#fccPowerPanel{border:1px solid #6a6241;border-radius:12px;background:linear-gradient(145deg,#262a27,#132432);min-width:0}
+#fccPowerPanel>summary{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;list-style:none}
+#fccPowerPanel>summary strong{display:block;color:#f1c66f;font-size:14px}
+#fccPowerPanel>summary small{display:block;font-size:10px;color:#b2c3ce;margin-top:3px}
+.power-summary-bolt{font-size:21px;color:#f1c66f}
+#fccPowerConsole{padding:0 9px 10px;min-width:0}
+.power-console{--p-gold:#f1c66f;--p-blue:#75bdf4;--p-green:#8ed5a1;display:grid;gap:9px;min-width:0}
+.power-console [hidden]{display:none!important}
+.power-console h3{margin:0 0 4px;font-size:14px;color:var(--p-gold)}
+.power-console small{font-size:10px;line-height:1.3;color:#afc0c9}
+.power-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.power-console button{border:1px solid #4a6472;background:#1a303c;color:#d9e6ed;border-radius:7px;padding:7px 5px;font:inherit;font-size:11px;cursor:pointer;min-width:0;line-height:1.2}
+.power-console button[aria-pressed=true]{border-color:#e9be70;background:#51452b;color:#ffe3aa}
+.power-console section{display:grid;gap:9px;min-width:0}
+.power-concept-grid,.power-input-pair,.power-stat-grid,.power-conversion-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.power-concept-grid article,.power-stat,.power-tool{background:#192c37;border:1px solid #405966;border-radius:9px;padding:8px;min-width:0}
+.power-concept-grid article{display:grid;gap:3px;text-align:center;align-content:start}
+.power-concept-grid article>b{font-size:10px;letter-spacing:.12em;color:var(--p-blue)}
+.power-concept-grid article+article>b{color:var(--p-green)}
+.power-concept-grid article>strong{font-size:19px}
+.power-concept-grid article>span{font-size:11px;color:#b8d8e4}
+.power-concept-art{height:53px;display:flex;align-items:center;justify-content:center}
+.power-flow-art i{height:19px;width:27%;background:#285b7a;border-block:2px solid #76b8e1;position:relative}
+.power-flow-art i:after{content:"";position:absolute;width:9px;height:9px;border-top:3px solid #84d6ff;border-right:3px solid #84d6ff;transform:rotate(45deg);left:24%;top:3px}
+.power-tank-art i{height:46px;width:40px;border:2px solid #80c89c;border-radius:7px;background:linear-gradient(0deg,#579d70 75%,#152b2c 75%);box-shadow:inset 5px 0 0 #ffffff12}
+.power-ladder{padding:6px;border:1px solid #435968;border-radius:9px;background:#14242e}
+.power-ladder-head,.power-rung{display:grid;grid-template-columns:1fr 1.4fr 1fr;align-items:center;text-align:center}
+.power-rung{border:1px solid color-mix(in srgb,var(--rung) 50%,#253741);border-radius:7px;background:color-mix(in srgb,var(--rung) 8%,#172933);padding:5px 4px}
+.power-rung>strong{color:var(--rung);font-size:21px}
+.power-rung>span{display:grid;gap:1px;min-width:0}
+.power-rung b{font-size:12px}
+.power-rung small{font-size:9px;overflow-wrap:anywhere}
+.power-ladder-head{padding:2px 0 5px}
+.power-ladder-step{font-size:10px;color:#afc3cf;text-align:center;padding:2px}
+.power-note{font-size:11px!important;color:#b4c4cc!important;line-height:1.45;margin:0}
+.power-tool{display:grid;gap:7px}
+.power-toggle,.power-actions{display:flex;gap:5px;flex-wrap:wrap}
+.power-toggle button{flex:1}
+.power-input-pair label{display:grid;gap:3px;font-size:10px;color:#bcd0dc;min-width:0}
+.power-input-pair input,.power-input-pair select{min-width:0;width:100%;box-sizing:border-box;color:#e3edf2;background:#101e28;border:1px solid #4b6270;border-radius:6px;font:inherit;font-size:14px;padding:7px 5px}
+.power-input-pair input[type=range]{padding:0;accent-color:#8ed5a1}
+.power-stat{display:grid;gap:4px}
+.power-stat strong{font-size:19px;color:var(--p-gold);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.1}
+.power-conversion-grid .power-stat strong{color:var(--p-blue)}
+.power-formula{display:flex;align-items:center;justify-content:space-around;gap:4px;border:1px solid #655b3d;background:#2f2b22;border-radius:8px;padding:7px 4px;font-size:10px;letter-spacing:.03em}
+.power-formula b{color:var(--p-gold);font-size:17px}
+.power-formula span:first-child{color:var(--p-blue)}
+.power-formula span:last-child{color:var(--p-green)}
+.power-flow-result{display:flex;gap:5px;align-items:center;justify-content:space-between;background:#172b34;border:1px solid #48616b;padding:8px;border-radius:8px;margin-bottom:7px}
+.power-flow-result>div:not(.power-arrow){display:grid;gap:4px;text-align:center;flex:1;min-width:0}
+.power-flow-result strong{font-size:19px;overflow-wrap:anywhere;color:var(--p-blue)}
+.power-flow-result>div:last-child strong{color:var(--p-green)}
+.power-arrow{color:var(--p-gold);font-size:11px;text-align:center}
+.power-equipment-result{display:flex;align-items:center;gap:8px;background:#26332e;border:1px solid #526b60;border-radius:8px;padding:9px;margin-bottom:7px}
+.power-equipment-result>div{display:grid;gap:3px}
+.power-equipment-result strong{font-size:25px;color:var(--p-green)}
+.power-equipment-bars{display:grid;gap:8px}
+.power-equip-row{display:flex;align-items:center;gap:7px}
+.power-equip-row>div{flex:1;min-width:0}
+.power-equip-label,.power-discharge>div:first-child{display:flex;justify-content:space-between;gap:5px;font-size:11px}
+.power-equip-label>b{white-space:nowrap;color:#cde8f0}
+.power-track{height:8px;background:#2c3b43;border-radius:20px;overflow:hidden;margin:4px 0}
+.power-track i{display:block;height:100%;background:var(--p-blue);border-radius:20px;min-width:0}
+.power-track .power-generation{background:#8ed5a1}
+.power-track .power-load{background:#f4b571}
+.power-track .power-storage{background:#8dbdf8}
+.power-track .power-warning{background:#e87d73}
+.power-battery-cells{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin-bottom:7px}
+.power-battery-cells i{height:18px;border:1px solid #6b8a80;border-radius:3px;background:linear-gradient(0deg,#75c497 var(--charge),#263a3c var(--charge))}
+.power-discharge{padding:7px 0}
+.power-sources{font-size:10px;color:#a6bcc9;line-height:1.5}
+.power-sources a{color:#8bc7ef}
+@media(min-width:700px){.power-stat-grid,.power-conversion-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:390px){.power-tabs button{font-size:10px;padding:7px 2px}.power-stat strong{font-size:17px}.power-rung>strong{font-size:19px}}
