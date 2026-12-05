@@ -5,7 +5,7 @@ const root=path.resolve(__dirname,'..');
 const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVIS isolated smoke</title><body><iframe id="app" style="width:1100px;height:820px;border:0"></iframe><script>
 (async()=>{
  const checks=[],frame=document.getElementById('app');
- const assert=(v,label)=>{if(!v)throw Error(label);checks.push(label)};
+ const assert=(v,label)=>{if(!v)throw Error(label);checks.push(label);if(checks.length%10===0||/Mini map|Final goal|district chart/i.test(label))fetch('/__checkpoint',{method:'POST',body:label}).catch(()=>{})};
  const load=(extra='')=>new Promise((resolve,reject)=>{frame.onload=()=>resolve(frame.contentWindow);frame.onerror=reject;frame.src='/index.html?smoke='+Date.now()+extra});
  const prep=w=>{if(w.document.querySelector('#nauvisIntro')?.open)w.document.querySelector('#skipIntro').click();w.confirm=()=>true;w.prompt=()=> 'Smoke draft';w.alert=msg=>{throw Error(String(msg))};return w};
  const click=(w,sel)=>{const node=w.document.querySelector(sel);if(!node)throw Error('Missing control: '+sel);node.click()};
@@ -18,7 +18,7 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   let w=prep(await loading);
   assert(sawCurtain,'First paint hides app shell while intro script is still loading');
   w.localStorage.setItem('nauvis-focus-mode-v1','full');
-  w=await load('&nauvis-update=1.1.39');
+  w=await load('&nauvis-update=1.1.40');
   assert(w.document.body.dataset.appMode==='focus'&&w.document.querySelector('#build.active')&&!w.document.querySelector('#balance.active'),'Old full-mode preference cannot restore old startup page');
   assert(!w.NauvisIntro.active()&&!w.document.documentElement.hasAttribute('data-intro-boot'),'Update navigation skips intro and leaves no curtain');prep(w);
   w=await load('&recover=1');
@@ -538,35 +538,60 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   set(w,live+' [data-fcc-slider][data-r="1"]','4');
   assert(snap(w).plan.fccDistrictPlans[0].districts[5].rows[1].built===4,'Slider uses exactly one machine per step');
   set(w,live+' [data-fcc-map-slider]','1');
-  assert(w.document.querySelectorAll(live+' [data-fcc-flow-node]').length===10&&w.document.querySelectorAll(live+' [data-fcc-from]').length>=16,'Flowchart connects ten districts through material supply links');
+  const mainFlow=live+' .fcc-flow-scroll:not(.fcc-mini-flow-scroll)';
+  assert(w.document.querySelectorAll(mainFlow+' [data-fcc-flow-node]').length===11&&w.document.querySelectorAll(mainFlow+' [data-fcc-from]').length>=16,'Flowchart connects ten districts plus derived project goal');
+  assert(w.document.querySelector(mainFlow+' [data-fcc-goal]')&&w.document.querySelectorAll(mainFlow+' [data-fcc-milestone]').length===2,'Final project goal has milestone connections from both terminal branches');
   for(const dir of ['down','up','left','right','auto']){
    click(w,live+' [data-fcc-flow-direction="'+dir+'"]');
    await new Promise(r=>w.requestAnimationFrame(()=>w.requestAnimationFrame(r)));
-   const chart=w.document.querySelector(live+' .fcc-flowchart'),space=chart.parentElement,viewport=space.parentElement;
+   const chart=w.document.querySelector(mainFlow+' .fcc-flowchart'),space=chart.parentElement,viewport=space.parentElement;
    if(dir!=='auto')assert(chart.dataset.flowDirection===dir,'District chart supports '+dir+' direction');
    assert(space.getBoundingClientRect().width<=viewport.clientWidth+2,'District chart fits without cropping');
    assert(w.document.querySelectorAll(live+' [data-fcc-to]').length>=16,'All district connections retained');
   }
   assert(w.document.querySelector(live+' [data-fcc-from="2"][data-fcc-to="8"]'),'Petrochemicals connect to solid bus rather than a planet hub');
-  click(w,live+' [data-fcc-select][data-d="5"]');
+  click(w,mainFlow+' [data-fcc-select][data-d="5"]');
   click(w,live+' [data-fcc-view][data-mode="all"]');
   assert(w.document.querySelectorAll(live+' .fcc-active-district').length===10,'All districts view renders continuous build sections');
   assert(w.getComputedStyle(w.document.querySelector(live+' .fcc-project-sticky')).position==='sticky','Project header is sticky');
   assert(w.getComputedStyle(w.document.querySelector(live+' .fcc-district-head')).position==='sticky','District header is sticky');
-  click(w,live+' [data-fcc-select][data-d="5"]');
+  click(w,mainFlow+' [data-fcc-select][data-d="5"]');
   await new Promise(r=>w.requestAnimationFrame(()=>w.requestAnimationFrame(r)));
   const active=w.document.querySelector(live+' [data-fcc-district="5"]');
   assert(active.getBoundingClientRect().top>=0&&active.getBoundingClientRect().top<400,'Selecting district scrolls to matching section');
   assert(w.getComputedStyle(w.document.querySelector(live+' .fcc-project-sticky-card')).visibility==='visible','Scrolling into districts reveals project total bar');
   assert(w.document.querySelector(live+' .fcc-project-sticky .fcc-track').getBoundingClientRect().height>w.document.querySelector(live+' .fcc-district-head .fcc-track').getBoundingClientRect().height,'Overall project total bar is thicker than district bar');
   assert(w.document.documentElement.scrollWidth-w.innerWidth<=3,'Web and continuous district layout fit mobile width');
+  const mini=()=>w.document.querySelector(live+' .fcc-mini-map');
+  assert(!mini().hidden,'Mini map becomes visible after scrolling past full flowchart');
+  const mainGoal=()=>w.document.querySelector(mainFlow+' [data-fcc-goal-pct]').textContent;
+  const miniGoal=()=>mini().querySelector('[data-fcc-goal-pct]').textContent;
+  assert(mainGoal()===miniGoal(),'Main and mini goal show same project progress');
+  const row=snap(w).plan.fccDistrictPlans[0].districts[5].rows[1],districtSlider=live+' [data-fcc-district="5"] [data-fcc-slider][data-r="1"]';
+  set(w,districtSlider,String(row.built===row.target?row.built-1:row.built+1),'input');
+  assert(mainGoal()===miniGoal()&&mainGoal()===w.document.querySelector(live+' [data-fcc-sticky-pct]').textContent,'Mini and main goal follow live slider preview without separate data');
+  set(w,districtSlider,String(row.built),'input');
+  click(w,live+' [data-fcc-mini-toggle]');
+  assert(mini().hidden,'Mini map can collapse while sticky progress remains');
+  click(w,live+' [data-fcc-mini-toggle]');
+  assert(!mini().hidden,'Mini map can be restored');
+  const objectiveCount=snap(w).plan.fccDistrictPlans[0].districts.flatMap(d=>d.rows).length;
+  const almost=snap(w);almost.plan.fccDistrictPlans[0].districts.forEach(d=>d.rows.forEach(r=>r.built=r.target));
+  const lastRow=almost.plan.fccDistrictPlans[0].districts[5].rows[1];lastRow.built=lastRow.target-1;
+  w.NauvisLocal.apply(almost);w.FCCPlans.refresh();
+  assert(w.document.querySelector(mainFlow+' [data-fcc-goal]').dataset.fccGoalDone==='false','Goal remains incomplete with one objective unfinished');
+  set(w,live+' [data-fcc-district="5"] [data-fcc-slider][data-r="1"]',String(lastRow.target));
+  assert(w.document.querySelector(mainFlow+' [data-fcc-goal]').dataset.fccGoalDone==='true'&&mainGoal()==='100%','Final goal automatically completes when all districts are complete');
+  assert(snap(w).plan.fccDistrictPlans[0].districts.flatMap(d=>d.rows).length===objectiveCount,'Final goal creates no extra saved objectives');
   await fetch('/__result',{method:'POST',body:JSON.stringify({ok:true,checks})});
  }catch(err){await fetch('/__result',{method:'POST',body:JSON.stringify({ok:false,error:err.stack||String(err),checks})})}
 })();
 </script></body></html>`;
+// Fail immediately on malformed embedded test JavaScript rather than waiting for a browser timeout.
+for(const script of harness.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g))new (require('node:vm').Script)(script[1]);
 (async()=>{
  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'nauvis-smoke-'));
- let resolveResult;
+ let resolveResult,lastCheckpoint='No assertions reached';
  const result=new Promise(resolve=>{resolveResult=resolve});
  const server=http.createServer((req,res)=>{
   const url=new URL(req.url,'http://127.0.0.1');
@@ -584,7 +609,7 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
  let stderr='';chrome.stderr.on('data',d=>stderr=(stderr+d).slice(-3000));
  chrome.on('error',e=>resolveResult({ok:false,error:e.message,checks:[]}));
  chrome.on('exit',code=>resolveResult({ok:false,error:'Chrome exited '+code+' '+stderr,checks:[]}));
- const timer=setTimeout(()=>resolveResult({ok:false,error:'Browser smoke timed out: '+stderr,checks:[]}),60000);
+ const timer=setTimeout(()=>resolveResult({ok:false,error:'Browser smoke timed out after: '+lastCheckpoint+'\n'+stderr,checks:[]}),100000);
  try{
   const report=await result;for(const label of report.checks||[])console.log('PASS',label);
   if(!report.ok){console.error(report.error);process.exitCode=1}else console.log('Browser workflow passed: '+report.checks.length+' checks.');

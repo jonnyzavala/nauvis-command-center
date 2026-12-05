@@ -20,3 +20,18 @@ test('logical flow links match Vulcanus district suppliers and support custom de
  const custom={planet:'Gleba',districts:[{name:'Fruit orchard',rows:[{product:'Fruit',destination:'LOCAL · Jelly plant'}]},{name:'Jelly plant',rows:[]}]};
  assert.deepEqual(districtConnections(custom),[{from:0,to:1,resources:['Fruit']}]);
 });
+
+test('project goal is a derived final milestone with all districts connected to it',()=>{
+ const {districtGoalGraph,progress}=require('../district-plans.js');
+ const p=require('../fcc-vulcanus-plan.json'),g=districtGoalGraph(p);
+ assert.equal(g.goal,p.districts.length);assert.deepEqual(g.layers.at(-1),[g.goal]);
+ const terminals=g.links.filter(l=>l.milestone).map(l=>p.districts[l.from].name).sort();assert.deepEqual(terminals,['Science & spaceport','Transport mall']);
+ const reaches=i=>{const todo=[i],seen=new Set();while(todo.length){const n=todo.pop();if(n===g.goal)return true;if(seen.has(n))continue;seen.add(n);todo.push(...g.links.filter(l=>l.from===n).map(l=>l.to))}return false};
+ assert.ok(p.districts.every((_,i)=>reaches(i)));
+ assert.equal(progress(p.districts.flatMap(d=>d.rows)).total,81);
+});
+test('cyclic imported plans still have a reachable final milestone',()=>{
+ const {districtGoalGraph}=require('../district-plans.js');
+ const p={planet:'Gleba',districts:[{name:'Orchard',rows:[{product:'Fruit',destination:'Jelly plant'}]},{name:'Jelly plant',rows:[{product:'Jelly',destination:'Orchard'}]},{name:'Spaceport',rows:[]}]};
+ const g=districtGoalGraph(p);assert.ok(g.links.some(l=>l.milestone&&l.from===2));assert.ok(g.links.some(l=>l.milestone&&l.from<2));
+});
