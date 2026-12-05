@@ -18,7 +18,7 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   let w=prep(await loading);
   assert(sawCurtain,'First paint hides app shell while intro script is still loading');
   w.localStorage.setItem('nauvis-focus-mode-v1','full');
-  w=await load('&nauvis-update=1.1.35');
+  w=await load('&nauvis-update=1.1.36');
   assert(w.document.body.dataset.appMode==='focus'&&w.document.querySelector('#build.active')&&!w.document.querySelector('#balance.active'),'Old full-mode preference cannot restore old startup page');
   assert(!w.NauvisIntro.active()&&!w.document.documentElement.hasAttribute('data-intro-boot'),'Update navigation skips intro and leaves no curtain');prep(w);
   w=await load('&recover=1');
@@ -462,6 +462,8 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   w.document.querySelector('#fccPowerPanel').open=true;
   const power='#fccPowerConsole';
   assert(w.document.querySelector(power+' .power-ladder').textContent.includes('GW'),'Power console displays the SI unit ladder');
+  assert(w.document.querySelectorAll(power+' .power-unit-row').length===6,'Unit comparison includes milli through tera');
+  assert(w.document.querySelectorAll(power+' .power-unit-row:last-child .filled').length===15,'Tera comparison spans all fifteen logarithmic decades');
   assert(w.document.querySelector('#powerConvertResult').textContent.includes('1,000'),'One MW converts to 1000 kW');
   click(w,power+' [data-power-family="J"]');
   set(w,'#powerConvertUnit','GJ');
@@ -478,6 +480,9 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   set(w,'#powerStorageCount','20');
   set(w,'#powerStorageCharge','50','input');
   assert(w.document.querySelector('#powerStorageResult').textContent.includes('50 s'),'Partial charge changes backup runtime');
+  assert(w.document.querySelector('#powerStorageResult').textContent.includes('Backup target coverage'),'Storage shows target coverage');
+  click(w,power+' [data-charge-preset="25"]');
+  assert(w.document.querySelector('#powerStorageCharge').value==='25'&&w.document.querySelector('#powerStorageResult').textContent.includes('25 s'),'Starting-charge presets update runtime');
   await new Promise(r=>w.requestAnimationFrame(()=>w.requestAnimationFrame(r)));
   assert(w.document.documentElement.scrollWidth-w.innerWidth<=3,'Power reference fits mobile width');
   assert(JSON.stringify(snap(w))===beforePower,'Power reference is hypothetical and leaves all saved factory data unchanged');
