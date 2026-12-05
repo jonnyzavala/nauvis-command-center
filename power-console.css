@@ -73,3 +73,17 @@
 .power-sources a{color:#8bc7ef}
 @media(min-width:700px){.power-stat-grid,.power-conversion-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:390px){.power-tabs button{font-size:10px;padding:7px 2px}.power-stat strong{font-size:17px}.power-rung>strong{font-size:19px}}
+
+/* Each segment is a tenfold increase on the clearly labelled logarithmic scale. */
+.power-unit-axis{display:flex;justify-content:space-between;margin:7px 0 3px}
+.power-unit-row{display:grid;gap:3px;margin:5px 0 8px}
+.power-unit-title{display:flex;justify-content:space-between;align-items:baseline;gap:5px}
+.power-unit-title>b{font-size:14px;color:var(--rung);white-space:nowrap}
+.power-unit-title>small{text-align:right}
+.power-unit-segments{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:2px}
+.power-unit-segments i{height:9px;background:#2c3b43;border-radius:2px}
+.power-unit-segments .filled{background:var(--rung)}
+.power-unit-segments i:nth-child(3n){border-right:2px solid #a7bbc8}
+.power-charge-meter{margin:3px 0 8px}
+.power-charge-meter .power-track{height:12px}
+.power-charge-meter .power-equip-label{flex-wrap:wrap}
