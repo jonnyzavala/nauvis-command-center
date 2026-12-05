@@ -87,3 +87,23 @@
 .power-charge-meter{margin:3px 0 8px}
 .power-charge-meter .power-track{height:12px}
 .power-charge-meter .power-equip-label{flex-wrap:wrap}
+
+.power-grid-check{background:#172932;border:1px solid #59694b;border-radius:10px;padding:9px}
+.power-grid-count>span{display:flex;align-items:center;gap:4px;min-width:0;font-size:11px}
+.power-grid-check .power-input-pair input,.power-grid-check .power-input-pair select{font-size:16px;min-height:40px}
+.power-grid-verdict{display:grid;gap:4px;background:#20333b;border:1px solid #536a72;border-radius:9px;padding:9px}
+.power-grid-verdict.good{background:#1f3c31;border-color:#63af86}
+.power-grid-verdict.caution{background:#413521;border-color:#d3ad63}
+.power-grid-verdict strong{font-size:17px;color:#f5d38e;line-height:1.15}
+.power-grid-verdict.good strong{color:#a6e8b5}
+.power-grid-verdict span{font-size:12px;line-height:1.4}
+.power-grid-bars,.power-grid-charge{display:grid;gap:9px;margin-top:9px;padding:8px;border:1px solid #46606f;border-radius:9px;background:#14252e}
+.power-grid-bar>div:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:11px}
+.power-grid-bar span{text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.power-grid-bar .power-track{height:8px;margin-top:4px}
+.power-grid-charge h3{margin:0}
+.power-grid-extra,.power-reference{border:1px solid #455d69;border-radius:8px;padding:7px;background:#14252e;min-width:0}
+.power-grid-extra>summary,.power-reference>summary{font-size:12px;font-weight:700;color:#a9ccd8;cursor:pointer}
+.power-grid-extra[open]>summary,.power-reference[open]>summary{margin-bottom:9px}
+.power-reference>section{margin-top:9px}
+#gridResult>.power-note,#gridResult>.power-grid-extra{margin-top:8px}
