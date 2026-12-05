@@ -228,3 +228,18 @@
 #fccDistrictPlans .fcc-flow-node .fcc-flow-card>strong{font-size:10px;line-height:1.13}
 #fccDistrictPlans .fcc-flow-card .fcc-track{height:3px;margin:0}
 #fccDistrictPlans .fcc-flow-card small{font-size:9px}
+
+/* Same fitted canvas as the array diagrams; the graph never becomes a cropped scroller. */
+#fccDistrictPlans .fcc-flow-direction{display:block;letter-spacing:0}
+#fccDistrictPlans .flow-direction-control button[aria-pressed=true]{background:color-mix(in srgb,var(--world) 25%,#192c38);border-color:var(--world);color:#fff0e1}
+#fccDistrictPlans .fcc-flow-scroll{overflow:hidden;width:100%;box-sizing:border-box;background:linear-gradient(150deg,#102330,#142838 80%);border-color:#3e5e72}
+#fccDistrictPlans .fcc-flow-space{position:relative;overflow:hidden;min-width:0;min-height:1px;margin:auto}
+#fccDistrictPlans .fcc-flowchart{display:block;position:absolute;inset:0 auto auto 0;transform-origin:top left;padding:0;min-height:0;width:auto;height:auto;gap:0;background:transparent;overflow:visible}
+#fccDistrictPlans .fcc-flowchart>svg{position:absolute;inset:0;pointer-events:none;width:100%;height:100%;overflow:visible;z-index:-1}
+#fccDistrictPlans .fcc-flow-node{position:absolute;display:block;min-width:0;min-height:0}
+#fccDistrictPlans .fcc-flow-node>.fcc-flow-card{width:100%;height:100%;box-sizing:border-box;min-height:0;display:grid;align-content:start;gap:3px;padding:6px;border-radius:8px;background:linear-gradient(140deg,color-mix(in srgb,var(--district) 12%,#1a3040),#142431 90%);border:1px solid color-mix(in srgb,var(--district) 60%,#4a6576);overflow:hidden}
+#fccDistrictPlans .fcc-flow-node .fcc-node-top b{font-size:22px;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.025em}
+#fccDistrictPlans .fcc-flow-node .fcc-flow-card>strong{font-size:12px;line-height:1.08}
+#fccDistrictPlans .fcc-flow-card .fcc-track{height:3px;margin:0}
+#fccDistrictPlans .fcc-flow-card small{font-size:9px;line-height:1.1}
+#fccDistrictPlans .fcc-flow-card[aria-pressed=true]{box-shadow:0 0 0 2px var(--district),0 0 10px color-mix(in srgb,var(--district) 55%,transparent)}

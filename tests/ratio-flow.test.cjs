@@ -97,10 +97,10 @@ test('layout stays inside explorer and switches to vertical diagram on iPhone',(
  assert.match(style,/\.ratio-flow-node-label strong\{font-size:11px\}/);
 });
 test('version and offline caching include the visual graph without editing cloud sync',()=>{
- assert.match(html,/Factorio Command Center v1\.1\.38/);
- assert.match(html,/href="\.\/ratio-flow\.css\?v=1\.1\.38"/);
- assert.match(html,/src="\.\/ratio-flow\.js\?v=1\.1\.38" defer/);
- assert.match(worker,/nauvis-shell-v10138/);
+ assert.match(html,/Factorio Command Center v1\.1\.39/);
+ assert.match(html,/href="\.\/ratio-flow\.css\?v=1\.1\.39"/);
+ assert.match(html,/src="\.\/ratio-flow\.js\?v=1\.1\.39" defer/);
+ assert.match(worker,/nauvis-shell-v10139/);
  assert.match(worker,/ratio-flow\.css/);
  assert.match(worker,/ratio-flow\.js/);
  assert.match(html,/sync\/cloud-sync\.js/);
@@ -278,4 +278,38 @@ test('incoming supply checklist uses frozen whole-belt assignments and single fl
  assert.ok(tasks.filter(t=>t.kind==='pipe').every(t=>t.planned===1&&t.rate>0));
  assert.ok(!tasks.some(t=>t.key.startsWith('m:')));
  plan.counts[solid.key]=0;assert.ok(!flow.incomingLogistics(result,plan).some(t=>t.key===solid.key));
+});
+
+test('manual directions mirror routes and boxes without rotating readable nodes',()=>{
+ const {routeLayout,chooseFlowLayout}=require('../ratio-flow.js');
+ const columns=[[{key:'source'}],[{key:'target'}]],links=[{from:'source',to:'target',rate:1}];
+ const layouts=[routeLayout(columns,links,true),routeLayout(columns,links,false)];
+ for(const [dir,axis,sign] of [['down','y',1],['up','y',-1],['right','x',1],['left','x',-1]]){
+  const fit=chooseFlowLayout(layouts,340,450,dir),a=fit.boxes.find(x=>x.key==='source'),b=fit.boxes.find(x=>x.key==='target');
+  assert.equal(fit.direction,dir);assert.equal(a.w,148);assert.equal(a.h,82);assert.ok((b[axis]-a[axis])*sign>0);
+  const route=fit.routes[0].points;assert.ok((route.at(-1)[axis]-route[0][axis])*sign>0);
+  assert.ok(fit.width*fit.scale<=340+1e-8&&fit.height*fit.scale<=450+1e-8);
+ }
+ assert.equal(chooseFlowLayout(layouts,250,700).direction,'down');
+ assert.equal(chooseFlowLayout(layouts,800,180).direction,'right');
+});
+test('pinch zoom preserves unzoomed fit metrics while a real rotation recalculates',()=>{
+ const {flowViewportMetrics}=require('../ratio-flow.js');
+ const viewport={clientWidth:340},win={document:{documentElement:{clientHeight:800},querySelector:()=>({offsetHeight:180})},screen:{orientation:{type:'portrait-primary'}},visualViewport:{scale:1,height:800}};
+ const initial=flowViewportMetrics(viewport,win,null);
+ win.visualViewport.scale=3;win.visualViewport.height=220;viewport.clientWidth=110;win.document.documentElement.clientHeight=250;
+ assert.deepEqual(flowViewportMetrics(viewport,win,initial),initial);
+ win.screen.orientation.type='landscape-primary';viewport.clientWidth=700;win.document.documentElement.clientHeight=400;
+ const rotated=flowViewportMetrics(viewport,win,initial);assert.equal(rotated.width,700);assert.notEqual(rotated.height,initial.height);
+});
+
+test('district network layout staggers nodes while keeping shared routed endpoints valid',()=>{
+ const {routeLayout}=require('../ratio-flow.js');
+ const columns=[[{key:'a'},{key:'b'}],[{key:'c'},{key:'d'}],[{key:'e'}]];
+ const links=[{from:'a',to:'c'},{from:'a',to:'d'},{from:'b',to:'d'},{from:'c',to:'e'},{from:'d',to:'e'}];
+ const layout=routeLayout(columns,links,true,{network:true});
+ assert.notEqual(layout.boxes.find(b=>b.key==='a').y,layout.boxes.find(b=>b.key==='b').y);
+ for(const route of layout.routes){const a=layout.boxes.find(b=>b.key===route.edge.from),b=layout.boxes.find(b=>b.key===route.edge.to);
+  assert.equal(route.points[0].y,a.y+a.h);assert.equal(route.points.at(-1).y,b.y)}
+ assert.ok(layout.bundles.some(b=>b.routes.length>1),'Shared branches have a single producer trunk');
 });

@@ -18,7 +18,7 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   let w=prep(await loading);
   assert(sawCurtain,'First paint hides app shell while intro script is still loading');
   w.localStorage.setItem('nauvis-focus-mode-v1','full');
-  w=await load('&nauvis-update=1.1.38');
+  w=await load('&nauvis-update=1.1.39');
   assert(w.document.body.dataset.appMode==='focus'&&w.document.querySelector('#build.active')&&!w.document.querySelector('#balance.active'),'Old full-mode preference cannot restore old startup page');
   assert(!w.NauvisIntro.active()&&!w.document.documentElement.hasAttribute('data-intro-boot'),'Update navigation skips intro and leaves no curtain');prep(w);
   w=await load('&recover=1');
@@ -278,7 +278,15 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   // Simulate a nonzero iOS safe-area inset.
   w.NauvisFocus.setMode('focus');w.activateWorkspace('build');
   frame.style.width='440px';await new Promise(r=>setTimeout(r,100));
-  const graphTop=w.document.querySelector('#build .ratio-flow-viewport').getBoundingClientRect().top+w.scrollY;
+  const graphViewport=w.document.querySelector('#build .ratio-flow-viewport');
+  for(const dir of ['up','left','down','right','auto']){
+   click(w,'#build [data-flow-direction="'+dir+'"]');
+   await new Promise(r=>w.requestAnimationFrame(()=>w.requestAnimationFrame(r)));
+   if(dir!=='auto')assert(graphViewport.dataset.flowDirection===dir,'Planner applies manual '+dir+' direction');
+   const space=graphViewport.querySelector('.ratio-flow-scaled-space');
+   assert(space.getBoundingClientRect().width<=graphViewport.clientWidth+2,'Planner fits entire graph in each direction');
+  }
+  const graphTop=graphViewport.getBoundingClientRect().top+w.scrollY;
   assert(graphTop<760,'Blueprint diagram begins within 760px at phone width: '+graphTop);
   w.document.documentElement.style.setProperty('--nauvis-safe-top','62px');
   await new Promise(r=>setTimeout(r,100));
@@ -531,6 +539,14 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   assert(snap(w).plan.fccDistrictPlans[0].districts[5].rows[1].built===4,'Slider uses exactly one machine per step');
   set(w,live+' [data-fcc-map-slider]','1');
   assert(w.document.querySelectorAll(live+' [data-fcc-flow-node]').length===10&&w.document.querySelectorAll(live+' [data-fcc-from]').length>=16,'Flowchart connects ten districts through material supply links');
+  for(const dir of ['down','up','left','right','auto']){
+   click(w,live+' [data-fcc-flow-direction="'+dir+'"]');
+   await new Promise(r=>w.requestAnimationFrame(()=>w.requestAnimationFrame(r)));
+   const chart=w.document.querySelector(live+' .fcc-flowchart'),space=chart.parentElement,viewport=space.parentElement;
+   if(dir!=='auto')assert(chart.dataset.flowDirection===dir,'District chart supports '+dir+' direction');
+   assert(space.getBoundingClientRect().width<=viewport.clientWidth+2,'District chart fits without cropping');
+   assert(w.document.querySelectorAll(live+' [data-fcc-to]').length>=16,'All district connections retained');
+  }
   assert(w.document.querySelector(live+' [data-fcc-from="2"][data-fcc-to="8"]'),'Petrochemicals connect to solid bus rather than a planet hub');
   click(w,live+' [data-fcc-select][data-d="5"]');
   click(w,live+' [data-fcc-view][data-mode="all"]');

@@ -72,11 +72,30 @@ function districtLayers(p){
  return named;
 }
 
-if(typeof module==='object'&&module.exports)module.exports={normalize,progress,completion,busWidth,fromResult,districtConnections,districtLayers};
+// District links can loop back or cross stages, unlike the recipe DAG.
+function districtFlowLayout(layers,links,vertical=true){
+ const w=148,h=82,cross=vertical?w:h,primary=vertical?h:w,gap=36,margin=31,stageGap=40;
+ const span=Math.max(cross,...layers.map(layer=>layer.length*cross+Math.max(0,layer.length-1)*gap));
+ const length=2*margin+layers.length*primary+Math.max(0,layers.length-1)*stageGap;
+ const breadth=span+2*margin,positions=new Map(),xy=(c,p)=>vertical?{x:c,y:p}:{x:p,y:c};
+ layers.forEach((layer,stage)=>layer.forEach((key,i)=>positions.set(key,{key,stage,p:margin+stage*(primary+stageGap),c:margin+(span-(layer.length*cross+Math.max(0,layer.length-1)*gap))/2+i*(cross+gap)})));
+ const boxes=[...positions.values()].map(n=>({key:n.key,...xy(n.c,n.p),w,h}));
+ const routes=links.flatMap((edge,i)=>{
+  const a=positions.get(edge.from),b=positions.get(edge.to);if(!a||!b)return [];
+  const ac=a.c+cross/2,bc=b.c+cross/2,ap=a.p+primary,bp=b.p,offset=9+(i%4)*6;
+  const depart=ap+offset,arrive=bp-offset;
+  const pts=[[ac,ap],[ac,depart]];
+  if(b.stage===a.stage+1){const mid=(ap+bp)/2+(i%3-1)*5;pts[1]=[ac,mid];pts.push([bc,mid],[bc,bp]);}
+  else {const side=(ac+bc)/2<breadth/2?7+(i%4)*6:breadth-7-(i%4)*6;pts.push([side,depart],[side,arrive],[bc,arrive],[bc,bp]);}
+  return [{edge,points:pts.map(([c,p])=>xy(c,p))}];
+ });
+ return {vertical,width:vertical?breadth:length,height:vertical?length:breadth,boxes,routes,bundles:[]};
+}
+if(typeof module==='object'&&module.exports)module.exports={normalize,progress,completion,busWidth,fromResult,districtConnections,districtLayers,districtFlowLayout};
 if(typeof document==='undefined')return;
 const host=document.getElementById('fccDistrictPlans');if(!host)return;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let preview=null,editing=null;const selected=new Map(),views=new Map(),maps=new Map();
+let preview=null,editing=null;const selected=new Map(),views=new Map(),maps=new Map(),flowDirections=new Map();
 const getView=id=>views.get(id)||'focus',getMap=id=>maps.get(id)||'grid';
 const picker=document.getElementById('fccConstructionPicker');
 let choice='arrays',frame=0;try{choice=localStorage.getItem('fcc-construction-choice')||'arrays'}catch{}
@@ -174,31 +193,53 @@ function districtNode(p,d,i,active,readonly,web=false){
 let flowSequence=0;
 function flowMap(p,active,readonly){
  const layers=districtLayers(p),links=districtConnections(p),marker='fcc-arrow-'+ ++flowSequence;
+ const direction=flowDirections.get(p.id)||'auto';
  const paths=links.map(l=>'<path data-fcc-from="'+l.from+'" data-fcc-to="'+l.to+'" stroke="'+districtStyle(p.districts[l.from].name,l.from)[0]+'" stroke-width="1.8" stroke-opacity="'+(.45+.55*progress(p.districts[l.from].rows).fraction)+'" fill="none" marker-end="url(#'+marker+')"><title>'+esc(l.resources.join(', '))+'</title></path>').join('');
- const nodes=layers.flatMap((layer,r)=>layer.map((i,row)=>'<div class="fcc-flow-node" data-fcc-flow-node="'+i+'" style="grid-column:'+(r+1)+';grid-row:'+(row+1)+'">'+districtNode(p,p.districts[i],i,active,readonly,true)+'</div>')).join('');
+ const nodes=layers.flatMap(layer=>layer.map(i=>'<div class="fcc-flow-node" data-fcc-flow-node="'+i+'">'+districtNode(p,p.districts[i],i,active,readonly,true)+'</div>')).join('');
  const routes=links.map(l=>'<li><b>'+esc(p.districts[l.from].name)+'</b> → <b>'+esc(p.districts[l.to].name)+'</b><small>'+esc(l.resources.join(' · '))+'</small></li>').join('');
- return '<div class="fcc-flow-direction"><small>SUPPLY / EXTRACTION</small><small>PRODUCTION → OUTPUT</small></div><div class="fcc-flow-scroll" tabindex="0" aria-label="District supply flowchart; swipe horizontally to explore"><div class="fcc-flowchart" style="--flow-cols:'+layers.length+'"><svg aria-hidden="true"><defs><marker id="'+marker+'" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#b9cdd3"/></marker></defs>'+paths+'</svg>'+nodes+'</div></div>'+(links.length?'<details class="fcc-flow-routes"><summary>Supply routes · '+links.length+' connections</summary><ul>'+routes+'</ul></details><small class="fcc-flow-caption">Swipe to follow supply routes → Tap a district to open its checklist. Lines represent logical connections, not physical belts.</small>':'<p class="small">No district-to-district destinations recorded. Name the receiving district in a row’s destination to draw a connection.</p>');
+ return '<div class="fcc-flow-direction">'+(readonly?'':root.NauvisRatioFlow?.flowDirectionMarkup(direction,'data-fcc-flow-direction')||'')+'</div><div class="fcc-flow-scroll" tabindex="0" aria-label="District supply flowchart"><div class="fcc-flow-space"><div class="fcc-flowchart ratio-flow-auto" data-fcc-flow-plan="'+esc(p.id)+'" data-fcc-flow-choice="'+direction+'" data-fcc-flow-layers="'+esc(JSON.stringify(layers))+'"><svg aria-hidden="true"><defs><marker id="'+marker+'" markerWidth="5.6" markerHeight="5.6" viewBox="0 0 5 5" refX="5" refY="2.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L5 2.5 L0 5 Z" fill="#b9cdd3"/></marker></defs>'+paths+'</svg>'+nodes+'</div></div></div>'+(links.length?'<details class="fcc-flow-routes"><summary>Supply routes · '+links.length+' connections</summary><ul>'+routes+'</ul></details><small class="fcc-flow-caption">Tap a district to open its checklist. Pinch to inspect the fitted map. Lines represent logical connections, not physical belts.</small>':'<p class="small">No district-to-district destinations recorded. Name the receiving district in a row’s destination to draw a connection.</p>');
 }
-let flowFrame=0;
+let flowFrame=0;const flowGeometry=new WeakMap();
 function drawFlows(){
  flowFrame=0;
  for(const graph of host.querySelectorAll('.fcc-flowchart')){
-  if(!graph.getClientRects().length)continue;
-  const rect=graph.getBoundingClientRect(),svg=graph.querySelector('svg');
-  if(!rect.width||!rect.height)continue;svg.setAttribute('viewBox','0 0 '+rect.width+' '+rect.height);
-  const box=i=>{const b=graph.querySelector('[data-fcc-flow-node="'+i+'"]').getBoundingClientRect();return {x:b.left-rect.left,y:b.top-rect.top,w:b.width,h:b.height}};
-  for(const path of svg.querySelectorAll('[data-fcc-from]')){
-   const a=box(path.dataset.fccFrom),b=box(path.dataset.fccTo);let d='';
-   const x1=a.x+a.w,x2=b.x,y1=a.y+a.h/2,y2=b.y+b.h/2;
-   if(x2>x1&&x2-x1<75){const m=(x1+x2)/2;d='M'+x1+' '+y1+' C'+m+' '+y1+' '+m+' '+y2+' '+x2+' '+y2}
-   else if(Math.abs(a.x-b.x)<5){const mid=a.x+a.w+7;d='M'+x1+' '+y1+' H'+mid+' V'+(b.y+b.h/2)+' H'+(b.x+b.w)}
-   else {const lane=(Number(path.dataset.fccFrom)+Number(path.dataset.fccTo))%4;const edge=y1<rect.height/2?7+lane*4:rect.height-7-lane*4;const out=x1+8,inlet=x2-8;d='M'+x1+' '+y1+' H'+out+' V'+edge+' H'+inlet+' V'+y2+' H'+x2}
-   path.setAttribute('d',d);
+  const viewport=graph.closest('.fcc-flow-scroll'),space=graph.parentElement,svg=graph.querySelector('svg'),api=root.NauvisRatioFlow;if(!viewport?.clientWidth||!graph.getClientRects().length||!api)continue;
+  const paths=[...svg.querySelectorAll('[data-fcc-from]')];
+  let state=flowGeometry.get(graph);
+  if(!state){
+   const layers=JSON.parse(graph.dataset.fccFlowLayers),links=paths.map(path=>({from:+path.dataset.fccFrom,to:+path.dataset.fccTo,color:path.getAttribute('stroke'),opacity:path.getAttribute('stroke-opacity'),label:path.textContent,marker:path.getAttribute('marker-end')}));
+   const stage=new Map(layers.flatMap((layer,i)=>layer.map(key=>[key,i]))),columns=layers.map(layer=>layer.map(key=>({key})));
+   const forward=links.every(l=>stage.get(l.from)<stage.get(l.to));
+   const layouts=forward?[api.routeLayout(columns,links,true,{network:true}),api.routeLayout(columns,links,false,{network:true})]:[districtFlowLayout(layers,links,true),districtFlowLayout(layers,links,false)];
+   state={layouts,links,metrics:null,prior:null,key:''};flowGeometry.set(graph,state)
   }
+  state.metrics=api.flowViewportMetrics(viewport,root,state.metrics);
+  const {width,height}=state.metrics,choice=graph.dataset.fccFlowChoice,key=width+'|'+height+'|'+choice;
+  if(state.key===key)continue;state.key=key;
+  const layout=api.chooseFlowLayout(state.layouts,width,height,choice,state.prior);state.prior=layout.direction;
+  graph.dataset.flowDirection=layout.direction;
+  const status=viewport.previousElementSibling?.querySelector('[data-flow-direction-status]');if(status)status.textContent=choice==='auto'?'Auto · '+layout.direction:'';
+  Object.assign(graph.style,{width:layout.width+'px',height:layout.height+'px',transform:'scale('+layout.scale+')'});
+  Object.assign(space.style,{width:Math.ceil(layout.width*layout.scale)+'px',height:Math.ceil(layout.height*layout.scale)+'px'});
+  for(const box of layout.boxes){const node=graph.querySelector('[data-fcc-flow-node="'+box.key+'"]');if(node)Object.assign(node.style,{left:box.x+'px',top:box.y+'px',width:box.w+'px',height:box.h+'px'})}
+  svg.setAttribute('viewBox','0 0 '+layout.width+' '+layout.height);svg.setAttribute('width',String(layout.width));svg.setAttribute('height',String(layout.height));
+  const markerBase=svg.querySelector('defs marker')?.id?.replace(/-source-\d+$/,'')||'fcc-arrow-'+ ++flowSequence;
+  const definitions='<defs>'+[...new Map(state.links.map(l=>[l.from,l])).values()].map(l=>'<marker id="'+markerBase+'-source-'+l.from+'" markerWidth="5.6" markerHeight="5.6" viewBox="0 0 5 5" refX="5" refY="2.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L5 2.5 L0 5Z" fill="'+l.color+'"/></marker>').join('')+'</defs>';
+  const allPaths=layout.bundles.length?layout.bundles.flatMap(bundle=>bundle.paths.map(path=>({from:bundle.key,to:path.edge?.to,points:path.points}))):layout.routes.map(route=>({from:route.edge.from,to:route.edge.to,points:route.points}));
+  const segments=allPaths.flatMap(path=>path.points.slice(1).map((pt,i)=>({key:path.from,a:path.points[i],b:pt})));
+  const colors=new Map(state.links.map(l=>[l.from,l]));
+  for(const path of paths){const entry=colors.get(+path.dataset.fccFrom);if(entry)entry.opacity=path.getAttribute('stroke-opacity')||entry.opacity;}
+  svg.innerHTML=definitions+allPaths.map(path=>{
+   const link=colors.get(path.from),d=api.roundedPath(path.points,16,segments.filter(x=>x.key!==path.from));
+   const terminal=path.to!==undefined,desc=terminal?state.links.find(l=>l.from===path.from&&l.to===path.to)?.label:'Shared supply route';
+   return '<path class="ratio-link-underlay" d="'+d+'"/><path class="ratio-link normal" data-fcc-from="'+path.from+'"'+(terminal?' data-fcc-to="'+path.to+'" marker-end="url(#'+markerBase+'-source-'+path.from+')"':'')+' stroke="'+link.color+'" style="stroke:'+link.color+';stroke-opacity:'+link.opacity+'" stroke-opacity="'+link.opacity+'" d="'+d+'" fill="none"><title>'+esc(desc||'Supply route')+'</title></path>';
+  }).join('')+(layout.bundles||[]).flatMap(bundle=>[bundle.source,...bundle.junctions,...bundle.terminals.map(t=>t.point)].map(pt=>'<circle class="ratio-flow-port normal" cx="'+pt.x+'" cy="'+pt.y+'" r="2.5" fill="'+colors.get(bundle.key).color+'"/>')).join('');
+
  }
 }
 function scheduleFlow(){if(!flowFrame)flowFrame=root.requestAnimationFrame(drawFlows)}
 root.addEventListener('resize',scheduleFlow,{passive:true});
+root.visualViewport?.addEventListener('resize',scheduleFlow,{passive:true});
 function notchesMarkup(target){
  const step=Math.max(1,Math.ceil(target/36)),marks=[0];for(let n=step;n<target;n+=step)marks.push(n);marks.push(target);
  return '<div class="fcc-slider-notches" aria-hidden="true">'+marks.map(n=>'<i style="left:'+n/target*100+'%"'+(n===0?' class="fcc-notch-zero"':'')+'></i>').join('')+'</div>'+(step>1?'<small class="fcc-notch-key">One unit per step · grouped marks</small>':'');
@@ -240,7 +281,7 @@ function paintProgress(p,d,r){
  p.districts.forEach((district,i)=>{
   const t=progress(district.rows),node=el.querySelector('.fcc-map-node[data-d="'+i+'"]'),section=el.querySelector('[data-fcc-district="'+i+'"]');
   if(node){node.classList.toggle('is-complete',t.done===t.total);set(node,'[data-fcc-node-pct]',percent(t)+'%');set(node,'[data-fcc-node-count]',t.done+'/'+t.total+(node.classList.contains('fcc-flow-card')?'':' objectives'));fill(node,'.fcc-track span',t)}
-  for(const link of el.querySelectorAll('[data-fcc-from="'+i+'"]'))link.setAttribute('stroke-opacity',String(.45+.55*t.fraction));
+  for(const link of el.querySelectorAll('[data-fcc-from="'+i+'"]')){link.setAttribute('stroke-opacity',String(.45+.55*t.fraction));link.style.strokeOpacity=String(.45+.55*t.fraction)}
   if(section){set(section,'[data-fcc-district-pct]',percent(t)+'%');set(section,'[data-fcc-district-count]',t.done+'/'+t.total+' objectives · '+t.built+'/'+t.target+' recorded units');fill(section,'.fcc-district-head .fcc-track span',t)}
  });
  if(d!==undefined&&r!==undefined){
@@ -295,7 +336,8 @@ host.addEventListener('change',async e=>{
 host.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  try{
- if(b.dataset.fccSelect){selectDistrict(b.dataset.fccSelect,+b.dataset.d);}
+ if(b.dataset.fccFlowDirection){const plan=b.closest('[data-fcc-plan-id]'),graph=plan?.querySelector('.fcc-flowchart');if(graph){flowDirections.set(plan.dataset.fccPlanId,b.dataset.fccFlowDirection);graph.dataset.fccFlowChoice=b.dataset.fccFlowDirection;plan.querySelectorAll('[data-fcc-flow-direction]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));scheduleFlow()}}
+ else if(b.dataset.fccSelect){selectDistrict(b.dataset.fccSelect,+b.dataset.d);}
  else if(b.dataset.fccMap||b.dataset.fccView){if(b.dataset.fccMap)maps.set(b.dataset.fccMap,b.dataset.mode);if(b.dataset.fccView)views.set(b.dataset.fccView,b.dataset.mode);const y=root.scrollY;render();root.scrollTo?.({top:y,behavior:'instant'});}
  else if(b.hasAttribute('data-fcc-new'))open({...template,id:uid()});
  else if(b.hasAttribute('data-fcc-file'))host.querySelector('[data-fcc-file-input]').click();
