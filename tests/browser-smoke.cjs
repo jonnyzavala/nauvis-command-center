@@ -458,6 +458,7 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   click(w,'#build [data-ratio-project-save]');
   assert(w.document.querySelector('#projectsDialog').open,'Orbital chain opens the array save dialog');
   click(w,'#projectsDialogSubmit');
+  {
   const orbital=snap(w).plan.projects.at(-1),orbitalCard='[data-project-card="'+orbital.id+'"]';
   assert(orbital.planet==='Orbit'&&orbital.standaloneAnalysis.entries.some(e=>e.kind==='crusher'),'Orbital array saves the exact world-specific recipe graph');
   assert(w.document.querySelector('#fccConstructionPicker').value==='array:'+orbital.id,'New orbital array selected, not a district');
@@ -468,6 +469,7 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   assert(JSON.stringify(beforeFCC.setup)===JSON.stringify(snap(w).setup),'Orbital progress does not change Nauvis inventory');
   set(w,slider,'0');
   click(w,orbitalCard+' [data-project-remove]');
+  }
   w.activateWorkspace('build',true);
   click(w,'#build [data-fcc-district-save]');
   assert(w.document.querySelector('#fccDistrictPlans [data-fcc-json]').value.includes('Crusher'),'Explicit district export still preserves crusher machine type');
