@@ -48,3 +48,15 @@ test('special recipe yields and presets retain correct machine productivity',()=
  assert.equal(recommendation('electromagnetic-science-pack',r).balanced,30);
  assert.equal(recommendation('electromagnetic-science-pack',r).perMachine,18);
 });
+
+test('Space Age arrays freeze exact analysis and build independently of legacy inventory',()=>{
+ const {buildProject,prepareBuildBatch}=require('../projects.js');
+ const effects=require('../production-effects.js');
+ for(const [world,id] of [['Vulcanus','metallurgic-science-pack'],['Orbit','space-science-pack'],['Fulgora','electromagnetic-science-pack']]){
+  const a=check(world,id),p=buildProject('New '+world,a,'p-'+world,'now',null,null,world);
+  assert.equal(p.planet,world);assert.deepEqual(p.standaloneAnalysis,a);
+  const rows=[],smelt={};const result=prepareBuildBatch(p,p.tasks.map(t=>({recipe:t.recipe,delta:t.planned})),rows,smelt,[p],effects);
+  assert.ok(result.project.tasks.every(t=>t.built===t.planned));assert.deepEqual(result.rows,[]);assert.deepEqual(result.smelt,{});assert.doesNotThrow(()=>effects.smeltOwnership({},[result.project]));
+  const reverse=prepareBuildBatch(result.project,result.project.tasks.map(t=>({recipe:t.recipe,delta:-t.planned})),rows,smelt,[result.project],effects);assert.ok(reverse.project.tasks.every(t=>t.built===0));
+ }
+});

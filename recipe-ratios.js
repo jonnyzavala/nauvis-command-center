@@ -400,7 +400,7 @@ function renderCard(card){
   target.querySelector('[data-ratio-lane-panel]')?.addEventListener('toggle',e=>{laneOpen=e.target.open});
   target.querySelector('[data-ratio-lane-array]')?.addEventListener('change',e=>{laneArray=e.target.value;laneOpen=true;renderAll()});
   target.querySelector('[data-ratio-lane-rounded]')?.addEventListener('change',e=>{laneRounded=e.target.checked;laneOpen=true;renderAll()});
-  target.querySelector('[data-ratio-project-save]')?.addEventListener('click',()=>{if(planet!=='Nauvis'||state.source==='direct'||result.entries.some(e=>!R[e.key]||R[e.key][3]!==e.kind)){if(result.entries.length)root.FCCPlans?.fromResult(result,planet);}else root.NauvisProjects?.createFromRatio(result,{beltPlan:root.NauvisRatioFlow?.captureBeltPlan(card.dataset.ratioExplorer,result)});});
+  target.querySelector('[data-ratio-project-save]')?.addEventListener('click',()=>{const standalone=planet!=='Nauvis'||state.source==='direct'||result.entries.some(e=>!R[e.key]||R[e.key][3]!==e.kind);root.NauvisProjects?.createFromRatio(result,{planet:standalone?planet:null,beltPlan:root.NauvisRatioFlow?.captureBeltPlan(card.dataset.ratioExplorer,result)});});
   const button=target.querySelector('[data-ratio-send]');
   button.addEventListener('click',()=>{
    guide.goal=state.id;guide.rate=state.rate;guide.machine=state.machine;guide.source=state.source;guide.belt=state.belt;
@@ -438,6 +438,7 @@ root.NauvisRatioExplorer={refresh:renderAll,currentResult,applyProfile(profile){
   renderAll();
  },setGoal(goal){
   if(!goal)return;
+  if(root.FCCSpaceAge.worlds[goal.planet])setPlanet(goal.planet);
   if(!recipes[goal.id]&&R[goal.id])setPlanet('Nauvis');
   if(!recipes[goal.id])return;mode='output';
   for(const key of ['id','rate','machine','source','belt','moduleType','moduleCount','moduleType2','moduleCount2','machineQuality','beaconSpeed'])
