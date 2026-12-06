@@ -109,7 +109,7 @@ function recipeGroup(id){
  return RECIPE_GROUPS[9];
 }
 function recipeMatches(order,recipes,category='all',query=''){
- const raw=String(query).trim().toLowerCase(),aliases={'green circuit':'electronic circuit','green circuits':'electronic circuit','red circuit':'advanced circuit','red circuits':'advanced circuit','blue circuit':'processing unit','blue circuits':'processing unit','lds':'low density structure','blue belt':'express transport belt','green inserter':'bulk inserter','am3':'assembling machine 3'};const q=aliases[raw]||raw;
+ const raw=String(query).trim().toLowerCase(),aliases={'white science':'space science pack','orange science':'metallurgic science pack','pink science':'electromagnetic science pack','agriculture science':'agricultural science pack','green circuit':'electronic circuit','green circuits':'electronic circuit','red circuit':'advanced circuit','red circuits':'advanced circuit','blue circuit':'processing unit','blue circuits':'processing unit','lds':'low density structure','blue belt':'express transport belt','green inserter':'bulk inserter','am3':'assembling machine 3'};const q=aliases[raw]||raw;
  return [...new Set(order)].filter(id=>recipes[id]&&(category==='all'||recipeGroup(id)===category)&&(!q||id.includes(q.replace(/\s+/g,'-'))||recipes[id][0].toLowerCase().includes(q))).sort((a,b)=>recipes[a][0].localeCompare(recipes[b][0]));
 }
 // Minimum dedicated lanes per ingredient, then pair odd residual lanes
@@ -190,16 +190,16 @@ const $=id=>document.getElementById(id);
 const escape=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const number=n=>Number(n).toLocaleString(undefined,{maximumFractionDigits:2});
 const precision=n=>Number(n).toLocaleString(undefined,{maximumFractionDigits:3});
-const machineName=kind=>kind==='foundry'?'foundries':kind==='asm'?'assemblers':kind==='chem'?'chemical plants':'furnaces';
+const machineName=kind=>({foundry:'foundries',asm:'assemblers',chem:'chemical plants',furnace:'furnaces',em:'electromagnetic plants',bio:'biochambers',cryogenic:'cryogenic plants',crusher:'crushers'})[kind]||kind;
 const state={id:guide.goal,rate:guide.rate,machine:guide.machine,source:guide.source,belt:guide.belt,
  moduleType:guide.moduleType||'none',moduleCount:guide.moduleCount||0,moduleType2:guide.moduleType2||'none',moduleCount2:guide.moduleCount2||0,
  machineQuality:guide.machineQuality||'normal',beaconSpeed:guide.beaconSpeed||0,preset:'custom'};
 const baseContexts={stopBus:STOP_BUS,stopRaw:STOP_RAW,fluids:FLUID,names};
 let recipes=R,contexts=baseContexts,planet='Nauvis',mode='output',machineCount=1;
 function setPlanet(p){planet=p;const m=root.FCCSpaceAge.model(R,baseContexts,p);recipes=m.recipes;contexts=m.contexts;}
+setPlanet('Nauvis');
 function syncRate(){if(mode==='machines')state.rate=machineTarget(recipes,state,machineCount);}
 let recipeFilter='',recipeCategory='all',laneRounded=false,laneArray=null,laneOpen=false,upgradeCount=null;
-const vulcanusRecipes=['tungsten-carbide','tungsten-plate','molten-iron','molten-copper','metallurgic-science-pack','foundry','big-mining-drill','carbon','electric-engine-unit','engine-unit','steel-plate','low-density-structure'];
 const commonRecipes=['electronic-circuit','advanced-circuit','processing-unit','low-density-structure','rocket-fuel','uranium-fuel-cell','iron-plate','copper-plate','plastic-bar','battery','automation-science-pack','chemical-science-pack'];
 const recentKey='nauvis-recent-recipes-v1';let recentRecipes=[];
 try{const list=JSON.parse(localStorage.getItem(recentKey)||'[]');if(Array.isArray(list))recentRecipes=[...new Set(list.filter(x=>typeof x==='string'&&recipes[x]))].slice(0,8)}catch{}
@@ -224,7 +224,7 @@ function recipeResults(){
  const matches=matchingRecipes(),quick=!recipeFilter&&recipeCategory==='all';
  const buttons=ids=>'<div class="recipe-result-grid">'+ids.map(id=>'<button type="button" data-recipe-pick="'+escape(id)+'" aria-pressed="'+(id===state.id)+'">'+itemGlyph(id,25)+'<span>'+escape(recipes[id][0])+'</span></button>').join('')+'</div>';
  if(quick){
-  const recents=recentRecipes.filter(id=>recipes[id]),common=(planet==='Vulcanus'?vulcanusRecipes:commonRecipes).filter(id=>recipes[id]&&!recents.includes(id));
+  const recents=recentRecipes.filter(id=>recipes[id]),common=(root.FCCSpaceAge.worlds[planet]?.quick||commonRecipes).filter(id=>recipes[id]&&!recents.includes(id));
   return (recents.length?'<div class="recipe-result-count">RECENT</div>'+buttons(recents):'')+
    '<div class="recipe-result-count">COMMON RECIPES</div>'+buttons(common)+
    '<button type="button" data-recipe-show-all>Browse all '+matches.length+' recipes →</button>';
@@ -283,7 +283,8 @@ function buildView(result,card){
   '<div class="ratio-field"><label for="'+id('beaconSpeed')+'">Effective beacon speed bonus (%)</label><input data-ratio-field="beaconSpeed" id="'+id('beaconSpeed')+'" type="number" inputmode="decimal" min="0" max="300" step="1" value="'+state.beaconSpeed+'"></div></div>'+
   '<p class="ratio-advanced-note">Use the actual additive speed bonus contributed by beacons, not the number of beacons. Factorio 2.0 beacon transmission has diminishing returns. Machine quality changes crafting speed, not the quality of products. Generic furnaces are held at 2× speed without module assumptions.</p></div></details>';
  const modeButtons='<div class="fcc-mode-buttons"><button type="button" data-fcc-mode="output" aria-pressed="'+(mode==='output')+'">Production goal</button><button type="button" data-fcc-mode="machines" aria-pressed="'+(mode==='machines')+'">Machine count</button></div>';
- const planetButtons='<div class="fcc-planet-switch" role="group" aria-label="Planet recipe model"><button type="button" data-fcc-planet="Nauvis" aria-pressed="'+(planet==='Nauvis')+'"><span class="fcc-orb" aria-hidden="true"></span><span class="fcc-planet-label"><b>NAUVIS</b><small>Standard industry</small></span></button><button type="button" data-fcc-planet="Vulcanus" aria-pressed="'+(planet==='Vulcanus')+'"><span class="fcc-orb" aria-hidden="true"></span><span class="fcc-planet-label"><b>VULCANUS</b><small>Lava &amp; heavy industry</small></span></button></div><div class="fcc-world-brief">'+(planet==='Vulcanus'?'<b>VOLCANIC INDUSTRY</b><span>Foundry · 4× speed · +50% base productivity</span>':'<b>HOMEWORLD INDUSTRY</b><span>Ore · smelting · standard recipes</span>')+'</div>';
+ const world=root.FCCSpaceAge.worlds[planet];
+ const planetButtons='<div class="fcc-planet-switch fcc-six-worlds" role="group" aria-label="Planet recipe model">'+Object.keys(root.FCCSpaceAge.worlds).map(p=>'<button type="button" data-fcc-planet="'+escape(p)+'" aria-pressed="'+(planet===p)+'"><span class="fcc-orb" aria-hidden="true"></span><span class="fcc-planet-label"><b>'+escape(p.toUpperCase())+'</b></span></button>').join('')+'</div><div class="fcc-world-brief"><b>'+escape(world.label.toUpperCase())+'</b><span>'+escape(world.brief)+'</span></div>';
  const fieldset=planetButtons+modeButtons+'<div class="ratio-picker ratio-primary-controls"><div class="ratio-fields ratio-primary-fields">'+
     '<div class="ratio-field ratio-recipe-field"><label>Recipe</label><details class="ratio-recipe-search"><summary>'+itemGlyph(state.id,25)+'<span>'+escape(recipes[state.id][0])+'</span><span aria-hidden="true">⌄</span></summary><div class="ratio-search-fields"><input id="'+id('search')+'" data-ratio-search type="search" aria-label="Find recipe" placeholder="Search recipes…" value="'+escape(recipeFilter)+'" autocomplete="off"><select data-recipe-filter aria-label="Recipe category">'+select([['all','Quick picks'],['browse','All recipes'],...RECIPE_GROUPS.map(g=>[g,g])],recipeCategory)+'</select><div data-recipe-results>'+recipeResults()+'</div></div></details><select hidden id="'+id('id')+'" data-ratio-field="id" aria-label="Selected recipe">'+groupedOptions()+'</select></div>'+
     (mode==='machines'?'<div class="ratio-field"><label for="'+id('machines')+'">Final machine count</label><input id="'+id('machines')+'" data-fcc-machine-count type="number" inputmode="numeric" min="1" max="10000" step="1" value="'+machineCount+'"><small>'+number(result.rate)+'/min rated output</small></div>':'<div class="ratio-field"><label for="'+id('rate')+'">Output / min</label><input id="'+id('rate')+'" data-ratio-field="rate" type="number" inputmode="decimal" min="0" max="25000" step="0.1" value="'+state.rate+'"></div>')+'</div></div>'+
@@ -323,14 +324,14 @@ function buildView(result,card){
   '<table class="ratio-table"><thead><tr><th>Recipe</th><th>Required /min</th><th>Per machine /min</th><th>Exact machines</th><th>Build machines</th></tr></thead><tbody>'+tableRows+'</tbody></table></div>'+
   '<p class="ratio-output"><b>Finished output:</b> '+number(result.rate)+'/min '+escape(result.name)+'. '+outputDesc+'.</p>'+
   '<p class="ratio-caveat">Machine output = items per craft × crafting speed × 60 ÷ recipe seconds. Divide required output by per-machine output, then round each recipe group up.</p>'+detailed+
-  '<p class="ratio-caveat">Scope: standard catalog plus selected Vulcanus casting and tungsten recipes. Foundry base productivity is included. Research productivity bonuses, oil byproducts and complete planetary catalogs are not yet modeled. Assumes continuous supply and power; supported modules, quality and effective beacon speed are included. No physical inserter, stacking, pipe throughput, fuel or beacon geometry constraints; no probabilistic quality outputs or planetary recipe chains.</p></div></details>'+
+  '<p class="ratio-caveat">Scope: selected standard and Space Age recipes; one primary product per recipe. Base machine productivity is included. Gross inputs only: no credit for coproducts, recovered asteroid chunks, coolant returns, recycling, egg/catalyst loops, spoilage or nutrient fuel. Planet models assume supplied/imported inputs and researched recipes; surface restrictions, research productivity, physical throughput, power and full 5/8-module profiles are not verified or modeled.</p></div></details>'+
   '<div class="ratio-actions full-only-classic" hidden><button type="button" class="ratio-send" data-ratio-send>Open legacy detailed calculator <span aria-hidden="true">→</span></button></div>';
 }
 
 function renderCard(card){
  if(!card.open)return;
  const target=card.querySelector('.ratio-content');
- card.dataset.fccPlannerWorld=planet==='Vulcanus'?'vulcanus':'nauvis';
+ card.dataset.fccPlannerWorld=planet.toLowerCase();
  try{
   syncRate();
   const result=analyzeRecipeRatios(recipes,state,contexts);
@@ -363,7 +364,7 @@ function renderCard(card){
    try{if(b.dataset.fccMode==='machines'){machineCount=Math.max(1,result.entries.find(r=>r.key===state.id)?.count||1);mode='machines';syncRate();}else{mode='output';state.preset='custom';}renderAll();}catch(err){mode=prevMode;machineCount=prevCount;state.rate=prevRate;errorText(err);}
   }));
   target.querySelectorAll('[data-fcc-planet]').forEach(b=>b.addEventListener('click',()=>{
-   const oldPlanet=planet,before={...state};try{setPlanet(b.dataset.fccPlanet);if(!recipes[state.id])state.id='advanced-circuit';syncRate();renderAll();}catch(err){setPlanet(oldPlanet);Object.assign(state,before);errorText(err);}
+   const oldPlanet=planet,before={...state};try{setPlanet(b.dataset.fccPlanet);if(!recipes[state.id])state.id=root.FCCSpaceAge.worlds[planet].quick.find(id=>recipes[id])||Object.keys(recipes)[0];syncRate();renderAll();}catch(err){setPlanet(oldPlanet);Object.assign(state,before);errorText(err);}
   }));
   target.querySelector('[data-fcc-machine-count]')?.addEventListener('change',event=>{const prev=machineCount;try{machineCount=Number(event.target.value);syncRate();renderAll();}catch(err){machineCount=prev;event.target.value=String(prev);errorText(err);}});
   target.querySelector('[data-fcc-district-save]')?.addEventListener('click',()=>{if(result.entries.length)root.FCCPlans?.fromResult(result,planet);});
@@ -399,7 +400,7 @@ function renderCard(card){
   target.querySelector('[data-ratio-lane-panel]')?.addEventListener('toggle',e=>{laneOpen=e.target.open});
   target.querySelector('[data-ratio-lane-array]')?.addEventListener('change',e=>{laneArray=e.target.value;laneOpen=true;renderAll()});
   target.querySelector('[data-ratio-lane-rounded]')?.addEventListener('change',e=>{laneRounded=e.target.checked;laneOpen=true;renderAll()});
-  target.querySelector('[data-ratio-project-save]')?.addEventListener('click',()=>{if(planet==='Vulcanus'||state.source==='direct'){if(result.entries.length)root.FCCPlans?.fromResult(result,planet);}else root.NauvisProjects?.createFromRatio(result,{beltPlan:root.NauvisRatioFlow?.captureBeltPlan(card.dataset.ratioExplorer,result)});});
+  target.querySelector('[data-ratio-project-save]')?.addEventListener('click',()=>{if(planet!=='Nauvis'||state.source==='direct'||result.entries.some(e=>!R[e.key]||R[e.key][3]!==e.kind)){if(result.entries.length)root.FCCPlans?.fromResult(result,planet);}else root.NauvisProjects?.createFromRatio(result,{beltPlan:root.NauvisRatioFlow?.captureBeltPlan(card.dataset.ratioExplorer,result)});});
   const button=target.querySelector('[data-ratio-send]');
   button.addEventListener('click',()=>{
    guide.goal=state.id;guide.rate=state.rate;guide.machine=state.machine;guide.source=state.source;guide.belt=state.belt;

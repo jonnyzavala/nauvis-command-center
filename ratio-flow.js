@@ -4,7 +4,7 @@
 'use strict';
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const formatted=n=>Number(n).toLocaleString(undefined,{maximumFractionDigits:1});
-const machineNoun=kind=>kind==='foundry'?'foundries':kind==='asm'?'assemblers':kind==='chem'?'chemical plants':'furnaces';
+const machineNoun=kind=>({foundry:'foundries',asm:'assemblers',chem:'chemical plants',furnace:'furnaces',em:'electromagnetic plants',bio:'biochambers',cryogenic:'cryogenic plants',crusher:'crushers'})[kind]||kind;
 function buildFlowGraph(result){
  if(!result||!Array.isArray(result.entries)||!Array.isArray(result.external))throw Error('Recipe analysis is missing');
  const machineMap=new Map(result.entries.map(x=>[x.key,x]));
