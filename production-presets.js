@@ -5,7 +5,7 @@
 const KNOWN=Object.freeze({
  'advanced-circuit':90,'processing-unit':30,'electronic-circuit':360,
  'low-density-structure':30,'production-science-pack':30,'utility-science-pack':30,
- 'chemical-science-pack':30,'automation-science-pack':30,'logistic-science-pack':30,
+ 'chemical-science-pack':30,'space-science-pack':30,'metallurgic-science-pack':30,'agricultural-science-pack':30,'electromagnetic-science-pack':30,'cryogenic-science-pack':30,'promethium-science-pack':30,'automation-science-pack':30,'logistic-science-pack':30,
  'battery':30,'accumulator':10,'solar-panel':10,'laser-turret':6,
  'speed-module':12,'efficiency-module':12,'productivity-module':12,
  'construction-robot':12,'logistic-robot':12,'flying-robot-frame':12,
@@ -18,9 +18,9 @@ const nextNice=n=>STEPS.find(x=>x>=n-1e-8)||25000;
 const clamp=n=>Math.max(1,Math.min(25000,n));
 function recommendation(id,recipes,tier=.75){
  const recipe=recipes[id];if(!recipe)throw Error('Unsupported recipe');
- const speed=recipe[3]==='foundry'?4:recipe[3]==='asm'?Number(tier):recipe[3]==='furnace'?2:1;
+ const speed=({foundry:4,em:2,bio:2,cryogenic:2,crusher:1})[recipe[3]]??(recipe[3]==='asm'?Number(tier):recipe[3]==='furnace'?2:1);
  if(!Number.isFinite(speed)||speed<=0)throw Error('Invalid crafting speed');
- const perMachine=recipe[2]*60*speed/recipe[1];
+ const perMachine=recipe[2]*60*speed/recipe[1]*(['foundry','em','bio'].includes(recipe[3])?1.5:1);
  const fixed=Object.prototype.hasOwnProperty.call(KNOWN,id);
  const baseline=fixed?KNOWN[id]:nextNice(clamp(perMachine*2));
  const balanced=Math.min(25000,baseline);

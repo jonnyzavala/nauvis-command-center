@@ -11,6 +11,8 @@
 'use strict';
 const PROD_ALLOWED=new Set(["advanced-circuit","advanced-oil-processing","automation-science-pack","barrel","basic-oil-processing","battery","chemical-science-pack","coal-liquefaction","copper-cable","copper-plate","electric-engine-unit","electronic-circuit","engine-unit","explosives","flying-robot-frame","heavy-oil-cracking","iron-gear-wheel","iron-plate","iron-stick","kovarex-enrichment-process","light-oil-cracking","logistic-science-pack","low-density-structure","lubricant","military-science-pack","nuclear-fuel","nuclear-fuel-reprocessing","parameter-0","parameter-1","parameter-2","parameter-3","parameter-4","parameter-5","parameter-6","parameter-7","parameter-8","parameter-9","plastic-bar","processing-unit","production-science-pack","rocket-fuel","rocket-part","solid-fuel","solid-fuel-from-heavy-oil","solid-fuel-from-light-oil","solid-fuel-from-petroleum-gas","steel-plate","stone-brick","sulfur","sulfuric-acid","uranium-fuel-cell","uranium-processing","utility-science-pack"]);
 for(const id of ['molten-iron','molten-copper','tungsten-plate','tungsten-carbide','carbon','metallurgic-science-pack'])PROD_ALLOWED.add(id);
+for(const id of ["heavy-oil","holmium-solution","holmium-plate","superconductor","supercapacitor","electrolyte","electromagnetic-science-pack","yumako-mash","jelly","bioflux","nutrients","plastic-bar","sulfur","lubricant","rocket-fuel","carbon-fiber","agricultural-science-pack","artificial-yumako-soil","artificial-jellynut-soil","overgrowth-yumako-soil","overgrowth-jellynut-soil","carbon","lithium","lithium-plate","ammonia","solid-fuel","fluoroketone-hot","cryogenic-science-pack","quantum-processor","fusion-power-cell","iron-ore","ice","water","thruster-fuel","thruster-oxidizer","space-science-pack","promethium-science-pack"])PROD_ALLOWED.add(id);
+const SPECIAL_MACHINES=Object.freeze({foundry:{speed:4,slots:4,prod:.5},em:{speed:2,slots:5,prod:.5},bio:{speed:2,slots:4,prod:.5},cryogenic:{speed:2,slots:8,prod:0},crusher:{speed:1,slots:2,prod:0}});
 const QUALITIES=Object.freeze({normal:1,uncommon:1.3,rare:1.6,epic:1.9,legendary:2.5});
 const MODULE_DATA=Object.freeze({none:[0,0,0],speed1:[.2,0,.5],speed2:[.3,0,.6],speed3:[.5,0,.7],efficiency1:[0,0,-.3],efficiency2:[0,0,-.4],efficiency3:[0,0,-.5],productivity1:[-.05,.04,.4],productivity2:[-.1,.06,.6],productivity3:[-.15,.1,.8]});
 const MODULE_TYPES=Object.freeze(Object.keys(MODULE_DATA));
@@ -37,12 +39,13 @@ function forRecipe(id,kind,input={}){
  const furnaceType=kind==='furnace'?input.furnaceType:undefined;
  if(furnaceType!==undefined&&!['stone','steel','electric'].includes(furnaceType))throw Error('Unsupported furnace type.');
  const electric=furnaceType==='electric';
- const slots=kind==='foundry'?4:electric?2:kind==='asm'?(tier===1.25?4:tier===.75?2:0):kind==='chem'?3:0;
- const qualityFactor=kind==='foundry'||kind==='asm'||kind==='chem'||electric?QUALITIES[cfg.machineQuality]:1;
- const speedBase=kind==='foundry'?4:kind==='asm'?(tier||.75):kind==='chem'?1:furnaceType==='stone'?1:2;
+ const special=SPECIAL_MACHINES[kind];
+ const slots=special?special.slots:electric?2:kind==='asm'?(tier===1.25?4:tier===.75?2:0):kind==='chem'?3:0;
+ const qualityFactor=special||kind==='asm'||kind==='chem'||electric?QUALITIES[cfg.machineQuality]:1;
+ const speedBase=special?special.speed:kind==='asm'?(tier||.75):kind==='chem'?1:furnaceType==='stone'?1:2;
  if(kind==='asm'&&![.5,.75,1.25].includes(tier))throw Error('Unsupported assembler crafting speed.');
  const groups=[[cfg.moduleType,cfg.moduleCount],[cfg.moduleType2,cfg.moduleCount2]];
- let remaining=slots,applied=0,eligible=true,speedBonus=slots?cfg.beaconSpeed/100:0,productivityBonus=kind==='foundry'?.5:0,energyBonus=0;
+ let remaining=slots,applied=0,eligible=true,speedBonus=slots?cfg.beaconSpeed/100:0,productivityBonus=special?.prod||0,energyBonus=0;
  const moduleGroups=groups.map(([type,requested])=>{
   const allowed=type==='none'||!type.startsWith('productivity')||PROD_ALLOWED.has(id);
   if(requested>0&&!allowed)eligible=false;

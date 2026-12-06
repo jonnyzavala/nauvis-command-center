@@ -18,7 +18,7 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   let w=prep(await loading);
   assert(sawCurtain,'First paint hides app shell while intro script is still loading');
   w.localStorage.setItem('nauvis-focus-mode-v1','full');
-  w=await load('&nauvis-update=1.1.41');
+  w=await load('&nauvis-update=1.1.42');
   assert(w.document.body.dataset.appMode==='focus'&&w.document.querySelector('#build.active')&&!w.document.querySelector('#balance.active'),'Old full-mode preference cannot restore old startup page');
   assert(!w.NauvisIntro.active()&&!w.document.documentElement.hasAttribute('data-intro-boot'),'Update navigation skips intro and leaves no curtain');prep(w);
   w=await load('&recover=1');
@@ -444,6 +444,21 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   assert(w.document.querySelector('#build [data-fcc-planner-world="vulcanus"]')&&w.document.querySelector('#build .fcc-world-brief').textContent.includes('VOLCANIC INDUSTRY'),'Vulcanus has a distinct active planner theme');
   w.document.querySelector('#build .ratio-recipe-search').open=true;
   assert(w.document.querySelector('#build [data-recipe-pick="tungsten-plate"]'),'Vulcanus quick picks prioritize local recipes');
+  assert(w.document.querySelectorAll('#build [data-fcc-planet]').length===6,'Planner exposes all six production environments');
+  const expandedWorlds=[['Fulgora','electromagnetic-science-pack','em'],['Gleba','agricultural-science-pack','bio'],['Aquilo','cryogenic-science-pack','cryogenic'],['Orbit','space-science-pack','asm']];
+  for(const [world,recipe,kind] of expandedWorlds){
+   click(w,'#build [data-fcc-planet="'+world+'"]');
+   set(w,'#build [data-ratio-field="id"]',recipe);
+   set(w,'#build [data-ratio-field="source"]','raw');
+   const result=w.NauvisRatioExplorer.currentResult();
+   assert(result.id===recipe&&result.entries.find(e=>e.key===recipe)?.kind===kind,'World recipe uses correct machine: '+world);
+   assert(w.document.documentElement.scrollWidth-w.innerWidth<=3,'World selector fits mobile: '+world);
+  }
+  assert(w.NauvisRatioExplorer.currentResult().entries.some(e=>e.kind==='crusher'),'Orbital science flow includes asteroid crushing');
+  click(w,'#build [data-ratio-project-save]');
+  assert(w.document.querySelector('#fccDistrictPlans [data-fcc-json]').value.includes('Crusher'),'Orbital construction export preserves crusher machine type');
+  click(w,'#fccDistrictPlans [data-fcc-cancel]');
+  w.activateWorkspace('build',true);
   click(w,'#build [data-fcc-planet="Nauvis"]');
   assert(w.document.querySelector('#build [data-fcc-planner-world="nauvis"]'),'Nauvis restores its own visual identity');
   w.activateWorkspace('factory',true);

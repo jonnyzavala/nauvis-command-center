@@ -275,3 +275,14 @@
 #fccConstructionHub .deployment-actions[hidden],#fccConstructionHub .deployment-actions:not(#fccDistrictActions):has(#projectsGoPlanner[hidden]){display:none!important}
 #fccConstructionHub #fccDistrictActions button{font-size:12px;padding:7px 5px;min-height:34px}
 #fccConstructionHub #fccDistrictActions button[hidden]{display:none!important}
+
+/* Compact six-world selector; the active world's brief describes the recipe model. */
+.fcc-plan-setup .fcc-six-worlds{grid-template-columns:repeat(3,minmax(0,1fr))}
+.fcc-plan-setup .fcc-six-worlds button{min-height:33px;gap:4px;padding:4px 5px}
+.fcc-plan-setup .fcc-six-worlds .fcc-orb{width:18px;flex:0 0 18px}
+.fcc-plan-setup .fcc-six-worlds b{font-size:10px}
+.fcc-six-worlds button[data-fcc-planet=Fulgora]{--world:#e8b576;--orb:#9b7141;--orb-hi:#e9c78c;--shadow:#472a33}
+.fcc-six-worlds button[data-fcc-planet=Gleba]{--world:#a7d77c;--orb:#638746;--orb-hi:#c6e58a;--shadow:#323938}
+.fcc-six-worlds button[data-fcc-planet=Aquilo]{--world:#9ce4ff;--orb:#529fbb;--orb-hi:#e2f8ff;--shadow:#28416a}
+.fcc-six-worlds button[data-fcc-planet=Orbit]{--world:#d6baf9;--orb:#7a729c;--orb-hi:#dfd7f1;--shadow:#252942}
+.fcc-plan-setup .fcc-world-brief{display:flex;flex-wrap:wrap;font-size:10px}
