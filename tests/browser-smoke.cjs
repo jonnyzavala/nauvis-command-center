@@ -18,7 +18,7 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   let w=prep(await loading);
   assert(sawCurtain,'First paint hides app shell while intro script is still loading');
   w.localStorage.setItem('nauvis-focus-mode-v1','full');
-  w=await load('&nauvis-update=1.1.42');
+  w=await load('&nauvis-update=1.1.43');
   assert(w.document.body.dataset.appMode==='focus'&&w.document.querySelector('#build.active')&&!w.document.querySelector('#balance.active'),'Old full-mode preference cannot restore old startup page');
   assert(!w.NauvisIntro.active()&&!w.document.documentElement.hasAttribute('data-intro-boot'),'Update navigation skips intro and leaves no curtain');prep(w);
   w=await load('&recover=1');
@@ -456,7 +456,21 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   }
   assert(w.NauvisRatioExplorer.currentResult().entries.some(e=>e.kind==='crusher'),'Orbital science flow includes asteroid crushing');
   click(w,'#build [data-ratio-project-save]');
-  assert(w.document.querySelector('#fccDistrictPlans [data-fcc-json]').value.includes('Crusher'),'Orbital construction export preserves crusher machine type');
+  assert(w.document.querySelector('#projectsDialog').open,'Orbital chain opens the array save dialog');
+  click(w,'#projectsDialogSubmit');
+  const orbital=snap(w).plan.projects.at(-1),orbitalCard='[data-project-card="'+orbital.id+'"]';
+  assert(orbital.planet==='Orbit'&&orbital.standaloneAnalysis.entries.some(e=>e.kind==='crusher'),'Orbital array saves the exact world-specific recipe graph');
+  assert(w.document.querySelector('#fccConstructionPicker').value==='array:'+orbital.id,'New orbital array selected, not a district');
+  const crusher=orbital.tasks.find(t=>t.kind==='crusher');
+  const slider=orbitalCard+' [data-project-built][data-task-recipe="'+crusher.recipe+'"]';
+  set(w,slider,'1');
+  assert(snap(w).plan.projects.at(-1).tasks.find(t=>t.recipe===crusher.recipe).built===1,'New machine progress persists');
+  assert(JSON.stringify(beforeFCC.setup)===JSON.stringify(snap(w).setup),'Orbital progress does not change Nauvis inventory');
+  set(w,slider,'0');
+  click(w,orbitalCard+' [data-project-remove]');
+  w.activateWorkspace('build',true);
+  click(w,'#build [data-fcc-district-save]');
+  assert(w.document.querySelector('#fccDistrictPlans [data-fcc-json]').value.includes('Crusher'),'Explicit district export still preserves crusher machine type');
   click(w,'#fccDistrictPlans [data-fcc-cancel]');
   w.activateWorkspace('build',true);
   click(w,'#build [data-fcc-planet="Nauvis"]');

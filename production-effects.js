@@ -150,7 +150,7 @@ function smeltOwnership(smelt,projects){
  const ledger=smelt?.projectBuilt??[];
  if(!Array.isArray(ledger))throw Error('Smelting project ledger is invalid.');
  const totals={},keys=new Set(),expected=new Map();
- for(const p of projects||[])for(const t of p.tasks||[])if(t.kind==='furnace'&&t.built>0){
+ for(const p of projects||[])for(const t of p.tasks||[])if(!p.standaloneAnalysis&&t.kind==='furnace'&&t.built>0){
   if(!Object.hasOwn(SMELT_FIELDS,t.recipe)||!Number.isSafeInteger(t.built)||t.built>t.planned)throw Error('Invalid smelting project task.');
   expected.set(JSON.stringify([p.id,t.recipe]),t.built);
  }

@@ -3,7 +3,7 @@
    Record into Existing Factory only after explicit confirmation; never double count. */
 (function(root){
 'use strict';
-const VALID_KINDS=new Set(['asm','chem','furnace']);
+const VALID_KINDS=new Set(['asm','chem','furnace','foundry','em','bio','cryogenic','crusher']);
 const clampInt=(v,max=100000)=>{
  const n=Number(v);
  return Number.isFinite(n)?Math.max(0,Math.min(max,Math.floor(n))):0;
@@ -45,15 +45,15 @@ function freezeDesign(analysis){
  if(!Number.isSafeInteger(analysis.baselineMachines)||analysis.baselineMachines<analysis.entries.reduce((n,e)=>n+e.count,0))throw Error('Invalid original machine total.');
  return JSON.parse(JSON.stringify({analysis, reuseClaims:analysis.reuseClaims||[], baselineMachines:analysis.baselineMachines}));
 }
-function buildProject(name,analysis,id,createdAt,furnaceItem=null,beltPlan=null){
+function buildProject(name,analysis,id,createdAt,furnaceItem=null,beltPlan=null,planet=null){
  validateProjectName(name);
  if(!analysis||!analysis.id||!Number.isFinite(analysis.rate)||!Array.isArray(analysis.entries)||!analysis.entries.length)
   throw Error('Choose a production goal above zero before saving a project.');
  if(!id||typeof id!=='string')throw Error('Project ID is required.');
  const hasFurnaces=analysis.entries.some(row=>row.kind==='furnace');
- if(hasFurnaces&&(!['steel-furnace','electric-furnace'].includes(furnaceItem)||analysis.entries.some(r=>r.kind==='furnace'&&!['iron-plate','copper-plate','steel-plate','stone-brick'].includes(r.key))))throw Error('Raw smelting requires an explicit steel/electric furnace choice.');
+ if(!planet&&hasFurnaces&&(!['steel-furnace','electric-furnace'].includes(furnaceItem)||analysis.entries.some(r=>r.kind==='furnace'&&!['iron-plate','copper-plate','steel-plate','stone-brick'].includes(r.key))))throw Error('Raw smelting requires an explicit steel/electric furnace choice.');
  const tasks=analysis.entries.map(row=>{
-  if(!row.key||!VALID_KINDS.has(row.kind)||!Number.isSafeInteger(row.count)||row.count<1)
+  if(!row.key||!VALID_KINDS.has(row.kind)||(!planet&&!['asm','chem','furnace'].includes(row.kind))||!Number.isSafeInteger(row.count)||row.count<1)
    throw Error('Invalid recipe machine count.');
   return {recipe:row.key,kind:row.kind,planned:row.count,built:0};
  });
@@ -62,7 +62,7 @@ function buildProject(name,analysis,id,createdAt,furnaceItem=null,beltPlan=null)
  const savedBelts=beltPlan?JSON.parse(JSON.stringify(beltPlan)):null;
  const flow=root.NauvisRatioFlow||(typeof require==='function'?require('./ratio-flow.js'):null);
  const logisticsTasks=flow?.incomingLogistics(analysis,savedBelts)||[];
- return {...(savedBelts?{beltPlan:savedBelts}:{}),logisticsTasks,id,name:validateProjectName(name),status:'active',createdAt:String(createdAt),...(design?{design}:{}),...(hasFurnaces?{furnaceItem}:{}),
+ return {...(planet?{planet,standaloneAnalysis:JSON.parse(JSON.stringify(analysis))}:{}),...(savedBelts?{beltPlan:savedBelts}:{}),logisticsTasks,id,name:validateProjectName(name),status:'active',createdAt:String(createdAt),...(design?{design}:{}),...(hasFurnaces&&!planet?{furnaceItem}:{}),
   goal:{id:analysis.id,rate:analysis.rate,machine:analysis.machine,source:analysis.source,belt:analysis.belt,
    moduleType:analysis.moduleType||'none',moduleCount:analysis.moduleCount||0,moduleType2:analysis.moduleType2||'none',moduleCount2:analysis.moduleCount2||0,
    machineQuality:analysis.machineQuality||'normal',beaconSpeed:analysis.beaconSpeed||0},
@@ -229,7 +229,7 @@ function prepareBuildBatch(project,adjustments,rows,smelt,projects,effects){
   const t=next.tasks.find(t=>t.recipe===a.recipe);
   if(!t||!Number.isSafeInteger(a.delta)||a.delta===0)throw Error('Invalid task adjustment.');
   if(!Number.isSafeInteger(t.built)||!Number.isSafeInteger(t.planned)||t.built+a.delta<0||t.built+a.delta>t.planned)throw Error('Built count must stay between zero and the planned amount.');
-  const change=t.kind==='furnace'?effects.applySmeltBuildDelta(next,a.recipe,a.delta,nextSmelt,projects.map(p=>p.id===project.id?next:p)):applyBuildDelta(next,a.recipe,a.delta,nextRows);
+  const change=next.standaloneAnalysis?{project:{...next,tasks:next.tasks.map(x=>x===t?{...x,built:t.built+a.delta}:x)},rows:nextRows,smelt:nextSmelt}:t.kind==='furnace'?effects.applySmeltBuildDelta(next,a.recipe,a.delta,nextSmelt,projects.map(p=>p.id===project.id?next:p)):applyBuildDelta(next,a.recipe,a.delta,nextRows);
   next=change.project;if(t.kind==='furnace')nextSmelt=change.smelt;else nextRows=change.rows;
   changes.push({recipe:a.recipe,kind:t.kind,delta:a.delta,before:t.built,after:t.built+a.delta});
  }
@@ -253,7 +253,7 @@ const colorFor=(recipe,kind)=>{
  if(typeof csscolor==='function'&&R?.[recipe])return csscolor(recipe,kind);
  return '#bba5e5';
 };
-const noun=kind=>kind==='asm'?'assemblers':kind==='chem'?'chemical plants':kind==='asset'?'placed items':'furnaces';
+const noun=kind=>kind==='asm'?'assemblers':kind==='chem'?'chemical plants':kind==='asset'?'placed items':({foundry:'foundries',em:'electromagnetic plants',bio:'biochambers',cryogenic:'cryogenic plants',crusher:'crushers'})[kind]||'furnaces';
 const fmt=n=>Number(n||0).toLocaleString(undefined,{maximumFractionDigits:1});
 let pending=null,editing=null,showArchived=false,notice='',pendingOptions=null;
 const batchAmounts=new Map();
@@ -280,7 +280,7 @@ function logisticsFor(p){
  if(Array.isArray(p.logisticsTasks))return p.logisticsTasks;
  if(p.type==='deployment'||p.status==='archived'||!p.tasks?.length)return [];
  if(legacyLogisticsCache.has(p))return legacyLogisticsCache.get(p);
- try{const a=p.design?.analysis||root.NauvisRecipeMath(R,p.goal,{stopBus:STOP_BUS,stopRaw:STOP_RAW,fluids:FLUID,names});
+ try{const a=p.standaloneAnalysis||p.design?.analysis||root.NauvisRecipeMath(R,p.goal,{stopBus:STOP_BUS,stopRaw:STOP_RAW,fluids:FLUID,names});
  if(a.entries.length!==p.tasks.length||a.entries.some(e=>!p.tasks.some(t=>t.recipe===e.key&&t.planned===e.count)))return [];
  return root.NauvisRatioFlow.incomingLogistics(a,p.beltPlan);
  }catch{return []}
@@ -309,6 +309,7 @@ function designDetails(p){
  '<strong>Other external input demand (full design target)</strong>'+(inputs||'<p class="small">None at this recipe boundary.</p>')+'</details>';
 }
 function materialDetails(p){
+ if(p.standaloneAnalysis)return '<p class="small">Saved planet-specific recipe and supply plan. Construction progress is recorded independently from the old Nauvis inventory ledger.</p>';
  const materials=constructionMaterials(p,R);
  if(!materials.machines.length&&!materials.unknown.length)return '';
  const row=(k,v)=>'<div class="project-design-row"><span>'+itemGlyph(k,24)+' '+escape(R[k]?.[0]||k.replaceAll('-',' '))+'</span><b>'+v+'</b></div>';
@@ -347,7 +348,7 @@ function furnaceRecorded(p,t){
  }catch(_e){return {count:0,mismatch:true}}
 }
 function taskProfileControls(p,t,mismatch){
- if(!['asm','chem'].includes(t.kind)||t.built<=0||mismatch)return '';
+ if(p.standaloneAnalysis||!['asm','chem'].includes(t.kind)||t.built<=0||mismatch)return '';
  const cfg=taskProfile(p,t),effects=root.NauvisEffects,recipe=R[t.recipe];if(!recipe)return '';
  const opts=(pairs,value)=>pairs.map(([key,label])=>'<option value="'+escape(key)+'"'+(String(key)===String(value)?' selected':'')+'>'+escape(label)+'</option>').join('');
  const line=setup.machines.find(x=>x.projectId===p.id&&x.projectTask===t.recipe);if(!line)return '';
@@ -375,13 +376,13 @@ function projectHTML(p){
  const archived=p.status==='archived';
  const lineItems=p.tasks.map(task=>{
   const isAsset=task.kind==='asset';
-  const saved=task.kind==='furnace'?furnaceRecorded(p,task):recordedForTask(p,task,isAsset?setup.assets:setup.machines);
+  const saved=p.standaloneAnalysis?{count:task.built,mismatch:false}:task.kind==='furnace'?furnaceRecorded(p,task):recordedForTask(p,task,isAsset?setup.assets:setup.machines);
   const color=colorFor(task.recipe,task.kind);
   const mismatch=saved.mismatch||saved.count!==task.built;
-  const cannotRecord=task.kind==='furnace'&&Number(setup.smelt.furnaceSpeed)!==2;
+  const cannotRecord=!p.standaloneAnalysis&&task.kind==='furnace'&&Number(setup.smelt.furnaceSpeed)!==2;
   const done=task.built>=task.planned&&task.planned>0,plusDisabled=archived||done||mismatch||cannotRecord,minusDisabled=archived||task.built<=0||mismatch;
   return '<div class="project-task'+(done?' project-task-done':'')+'" data-task-row="'+escape(task.recipe)+'" style="--project-task-accent:'+color+'">'+
-   '<div class="project-task-identity"><span class="project-task-led" aria-hidden="true"></span>'+itemGlyph(task.recipe,32)+'<div><strong>'+escape(R[task.recipe]?.[0]||task.recipe)+'</strong><small>'+escape(noun(task.kind))+' · '+task.planned+' planned'+(task.kind==='asm'?' · Assembler '+(taskProfile(p,task).machine===1.25?'3':taskProfile(p,task).machine===.5?'1':'2'):task.kind==='furnace'?' · '+escape(R[p.furnaceItem]?.[0]||'2× furnace'):'')+'</small></div></div>'+
+   '<div class="project-task-identity"><span class="project-task-led" aria-hidden="true"></span>'+itemGlyph(task.recipe,32)+'<div><strong>'+escape(p.standaloneAnalysis?.entries.find(e=>e.key===task.recipe)?.name||R[task.recipe]?.[0]||task.recipe)+'</strong><small>'+escape(noun(task.kind))+' · '+task.planned+' planned'+(task.kind==='asm'?' · Assembler '+(taskProfile(p,task).machine===1.25?'3':taskProfile(p,task).machine===.5?'1':'2'):task.kind==='furnace'&&!p.standaloneAnalysis?' · '+escape(R[p.furnaceItem]?.[0]||'2× furnace'):'')+'</small></div></div>'+
    '<div class="project-task-controls project-slider-controls"><label class="project-built-slider"><span class="project-task-counter"><b data-built-preview>'+task.built+'</b><small>/ '+task.planned+' built</small></span><input type="range" min="0" max="'+task.planned+'" step="1" value="'+task.built+'" data-sound-value="'+task.built+'" data-project-built="'+escape(p.id)+'" data-task-recipe="'+escape(task.recipe)+'" aria-label="Built '+escape(task.recipe)+'" '+(archived||mismatch||cannotRecord?'disabled':'')+'></label><label class="project-check"><input type="checkbox" data-project-check="'+escape(p.id)+'" data-task-recipe="'+escape(task.recipe)+'" '+(done?'checked ':'')+(archived||mismatch||cannotRecord?'disabled':'')+'> Done</label></div>'+
    (mismatch?'<div class="project-task-foot"><span class="project-task-warning">Recorded counts differ from the checklist. Review the installed record before editing.</span></div>':
     cannotRecord?'<div class="project-task-foot"><span class="project-task-warning">Set actual smelting speed to 2× before recording this furnace.</span></div>':'')+
@@ -389,9 +390,9 @@ function projectHTML(p){
  }).join('');
  return '<article class="project-card" data-project-card="'+escape(p.id)+'" style="--project-card-accent:'+colorFor(p.goal.id,'asm')+'">'+
   '<div class="project-card-top"><span class="project-card-icon" aria-hidden="true">'+itemGlyph(p.goal.id,34)+'</span>'+
-  '<div class="project-card-intro"><h3>'+escape(p.name)+'</h3><p>'+escape(R[p.goal.id]?.[0]||p.goal.id)+
+  '<div class="project-card-intro"><h3>'+escape(p.name)+'</h3><p>'+escape(p.standaloneAnalysis?.name||R[p.goal.id]?.[0]||p.goal.id)+
  (p.type==='deployment'?' · '+escape(p.goal.area||'Nauvis')+' · deployment':
- ' · '+fmt(p.goal.rate)+'/min · '+(p.goal.source==='bus'?'Bus fed':'Raw inputs')+
+ (p.planet?' · '+escape(p.planet):'')+' · '+fmt(p.goal.rate)+'/min · '+(p.goal.source==='bus'?'Bus fed':p.goal.source==='direct'?'Direct inputs':'Raw inputs')+
  (p.goal.moduleType&&p.goal.moduleType!=='none'?' · '+escape(p.goal.moduleType)+' ×'+Number(p.goal.moduleCount||0):'')+
  (p.goal.moduleType2&&p.goal.moduleType2!=='none'?' · '+escape(p.goal.moduleType2)+' ×'+Number(p.goal.moduleCount2||0):'')+
   (p.goal.machineQuality&&p.goal.machineQuality!=='normal'?' · '+escape(p.goal.machineQuality)+' machines':'')+
@@ -401,7 +402,7 @@ function projectHTML(p){
   '<div class="project-progress-track"><span style="width:'+pct+'%"></span></div></div></div>'+
   '<details class="project-flow-panel" '+(!archived?'open':'')+'><summary>Construction flow <small>Built / planned</small></summary><div data-ratio-flow-root></div></details>'+
   '<details class="project-task-details" '+(!archived?'open':'')+'><summary>'+(p.type==='deployment'?'Placement checklist':'Machine checklist')+' <span>'+progress.complete+' / '+progress.tasks+' groups complete</span></summary><div class="project-task-list">'+lineItems+'</div><div class="project-finish-row"><button type="button" data-project-complete="'+escape(p.id)+'" '+(archived||overall.complete?'disabled':'')+'>'+(overall.complete?'✓ Project complete':'✓ Finish entire project')+'</button><small>Only mark machines and incoming connections actually built in-game.</small></div></details>'+
-  '<details class="project-reference"><summary>Project reference <span>Materials, design &amp; installed profiles</span></summary><div class="project-reference-body">'+designDetails(p)+materialDetails(p)+p.tasks.map(task=>{const saved=task.kind==='furnace'?furnaceRecorded(p,task):recordedForTask(p,task,setup.machines);const controls=taskProfileControls(p,task,saved.mismatch||saved.count!==task.built);return controls?'<div class="project-profile-reference" data-task-row="'+escape(task.recipe)+'"><small>'+escape(R[task.recipe]?.[0]||task.recipe)+'</small>'+controls+'</div>':''}).join('')+'</div></details>'+
+  '<details class="project-reference"><summary>Project reference <span>Materials, design &amp; installed profiles</span></summary><div class="project-reference-body">'+designDetails(p)+materialDetails(p)+p.tasks.map(task=>{const saved=p.standaloneAnalysis?{count:task.built,mismatch:false}:task.kind==='furnace'?furnaceRecorded(p,task):recordedForTask(p,task,setup.machines);const controls=taskProfileControls(p,task,saved.mismatch||saved.count!==task.built);return controls?'<div class="project-profile-reference" data-task-row="'+escape(task.recipe)+'"><small>'+escape(p.standaloneAnalysis?.entries.find(e=>e.key===task.recipe)?.name||R[task.recipe]?.[0]||task.recipe)+'</small>'+controls+'</div>':''}).join('')+'</div></details>'+
   '<div class="project-card-actions"><button type="button" data-project-visit="'+escape(p.id)+'">'+(p.type==='deployment'?'View placed inventory':p.design?(root.NauvisFocus?.getMode?.()==='full'?'View saved design':'Recalculate in <span class="project-planner-label">Planner</span>'):'Open in <span class="project-planner-label">Planner</span>')+'</button>'+
   '<button type="button" data-project-export="'+escape(p.id)+'">Share PNG</button>'+
   '<button type="button" data-project-rename="'+escape(p.id)+'">Rename</button>'+
@@ -461,13 +462,13 @@ function render(){
  for(const key of projectFlowKeys.keys())if(!live.has(key)){root.NauvisRatioFlow?.unmount?.(key);projectFlowKeys.delete(key)}
  for(const p of active){
   const card=cardFor(p.id),panel=card?.querySelector('.project-flow-panel');if(!panel)continue;
-  const key='project:'+p.id,signature=JSON.stringify([p.goal,p.design,p.beltPlan,logisticsFor(p).map(t=>[t.key,t.planned]),p.tasks.map(t=>[t.recipe,t.planned])]),prior=projectFlowKeys.get(key),progress=Object.fromEntries(p.tasks.map(t=>[t.recipe,t.built]));
+  const key='project:'+p.id,signature=JSON.stringify([p.goal,p.standaloneAnalysis,p.design,p.beltPlan,logisticsFor(p).map(t=>[t.key,t.planned]),p.tasks.map(t=>[t.recipe,t.planned])]),prior=projectFlowKeys.get(key),progress=Object.fromEntries(p.tasks.map(t=>[t.recipe,t.built]));
   if(prior&&prior.signature===signature){
    panel.querySelector('[data-ratio-flow-root]').replaceWith(prior.holder);
    root.NauvisRatioFlow?.updateProgress?.(key,progress);root.NauvisRatioFlow?.updateLogisticsProgress?.(key,logisticsFor(p));
   }else if(prior){root.NauvisRatioFlow?.unmount?.(key);projectFlowKeys.delete(key)}
   const show=()=>{if(!panel.open||projectFlowKeys.has(key))return;try{
-   const analysis=p.design?.analysis||root.NauvisRecipeMath(R,p.goal,{stopBus:STOP_BUS,stopRaw:STOP_RAW,fluids:FLUID,names});
+   const analysis=p.standaloneAnalysis||p.design?.analysis||root.NauvisRecipeMath(R,p.goal,{stopBus:STOP_BUS,stopRaw:STOP_RAW,fluids:FLUID,names});
    if(analysis.entries.length!==p.tasks.length||analysis.entries.some(e=>!p.tasks.some(t=>t.recipe===e.key&&t.planned===e.count)))throw Error('Historical recipe differs from current model');
    root.NauvisRatioFlow.mount(panel,analysis,key,{progress,beltPlan:p.beltPlan||null,logistics:logisticsFor(p),projectId:p.id});
    projectFlowKeys.set(key,{signature,holder:panel.querySelector('[data-ratio-flow-root]')});
@@ -488,9 +489,9 @@ function openDialog(mode,project,result,options=null){
  const title=$('projectsDialogTitle'),input=$('projectsName');
  title.textContent=editing?'Rename project':'Add to Construction';
  $('projectsDialogSubmit').textContent=editing?'Save name':'Add project';
- $('projectsFurnaceField').hidden=!!editing||!result?.entries?.some(r=>r.kind==='furnace');
+ $('projectsFurnaceField').hidden=!!editing||!!options?.planet||!result?.entries?.some(r=>r.kind==='furnace');
  $('projectsFurnaceItem').value='';
- input.value=editing?project.name:fmt(result.rate)+' '+(R[result.id]?.[0]||result.id)+'/min';
+ input.value=editing?project.name:fmt(result.rate)+' '+(result.name||R[result.id]?.[0]||result.id)+'/min';
  $('projectsDialogSubtitle').textContent=editing?'Change the display name without changing machine counts.':result?.reused?'Queue '+result.roundedTotal+' additional machines from this incremental design. Reused output becomes a planning commitment. No machines are added to actual Inventory.':'Create a separate construction plan from this exact recipe calculation. No machines will be added to Existing Factory.';
  $('projectsDialog').showModal();
  input.focus();input.select();
@@ -508,14 +509,14 @@ function saveDialog(event){
   }else{
    if(!pending)throw Error('No production calculation selected.');
    if(pendingOptions?.validate)pendingOptions.validate(pending);
-   if(pending.entries.some(r=>r.kind==='furnace')){root.NauvisEffects.smeltOwnership(setup.smelt,allProjects());if(Number(setup.smelt.furnaceSpeed)!==2)throw Error('Raw plans require actual smelting speed 2×.');}
-   const project=buildProject(name,pending,uniqueId(),new Date().toISOString(),$('projectsFurnaceItem').value,pendingOptions?.beltPlan||null);
+   if(!pendingOptions?.planet&&pending.entries.some(r=>r.kind==='furnace')){root.NauvisEffects.smeltOwnership(setup.smelt,allProjects());if(Number(setup.smelt.furnaceSpeed)!==2)throw Error('Raw plans require actual smelting speed 2×.');}
+   const project=buildProject(name,pending,uniqueId(),new Date().toISOString(),$('projectsFurnaceItem').value,pendingOptions?.beltPlan||null,pendingOptions?.planet||null);
    setProjects([...allProjects(),project],{
     type:'project',source:project.design?'Logistics preview':'Blueprint Designer',projectId:project.id,
     recipe:project.goal.id,title:'Saved construction project',
     detail:project.name+' · '+project.tasks.reduce((n,t)=>n+t.planned,0)+' machines planned · 0 built'
    });
-   if(root.FCCConstruction?.choice?.()!=='arrays')root.FCCConstruction?.select?.('array:'+project.id);
+   if(project.planet||root.FCCConstruction?.choice?.()!=='arrays')root.FCCConstruction?.select?.('array:'+project.id);
    notice='Added '+project.name+' to Construction. Mark machines built as you place them.';
    root.NauvisSensory?.semantic?.('queue');
    pendingOptions?.onSaved?.(project);
@@ -588,7 +589,7 @@ function updateBuiltBatch(id,adjustments,recipe=null,slider=false,finishLogistic
   const totalDelta=change.changes.reduce((n,x)=>n+x.delta,0),after=projectProgress(change.project);
   const title=change.changes.length>1?(totalDelta>0?'Completed project · +'+totalDelta+' built':'Reversed project progress'):(totalDelta>0?'Built +'+totalDelta+' ':'Reversed −'+Math.abs(totalDelta)+' ')+(R[change.changes[0].recipe]?.[0]||change.changes[0].recipe);
   root.NauvisJournal?.record?.({type:'construction',source:'Construction Queue',projectId:id,recipe:recipe||null,delta:totalDelta,before:recipe?change.changes[0].before:before.built,after:recipe?change.changes[0].after:after.built,title,detail:project.name+' · '+change.changes.map(x=>(R[x.recipe]?.[0]||x.recipe)+' '+x.before+' → '+x.after).join('; ')+' · checklist updated.'+(completedLogistics.length?' Incoming connections completed: '+completedLogistics.map(t=>t.label+' '+t.built+' → '+t.planned).join('; '):'')});
-  saveSetup();save();renderSetup();
+  if(!project.standaloneAnalysis){saveSetup();renderSetup();}save();
   notice='';updateProjectProgress(change.project);root.NauvisAssets?.render?.();
   restorePosition(id,recipe,anchor);
   const feedback=constructionFeedback(project,change.project,change.changes,recipe);
@@ -636,12 +637,13 @@ function navigateToPlan(id){
  }
  if(project.design&&root.NauvisFocus?.getMode?.()==='full'){root.NauvisLogistics?.viewSavedDesign?.(project);return}
  const goal=project.goal;
+ if(project.standaloneAnalysis){activateWorkspace('build',true);root.NauvisRatioExplorer?.openAt?.('build');root.NauvisRatioExplorer?.setGoal?.({...goal,planet:project.planet});return;}
  guide.goal=goal.id;guide.rate=goal.rate;guide.machine=goal.machine;guide.source=goal.source;guide.belt=goal.belt;
  renderGuide();
  activateWorkspace('build',true);
  const explorer=document.querySelector('[data-ratio-explorer="build"]');
  if(explorer)explorer.open=true;
- root.NauvisRatioExplorer?.setGoal?.(goal);
+ root.NauvisRatioExplorer?.setGoal?.({...goal,planet:project.planet||'Nauvis'});
 }
 function initializeDeployment(){
  const pick=$('deploymentItem');if(!pick)return;
@@ -677,8 +679,8 @@ function initializeDeployment(){
 }
 function exportProjects(projects){
  const records=projects.map(p=>{
-  let analysis=null;try{const result=p.design?.analysis||root.NauvisRecipeMath(R,p.goal,{stopBus:STOP_BUS,stopRaw:STOP_RAW,fluids:FLUID,names});if(result.entries.length===p.tasks.length&&result.entries.every(e=>p.tasks.some(t=>t.recipe===e.key&&t.planned===e.count)))analysis=result}catch{}
-  return {name:p.name,product:R[p.goal.id]?.[0]||p.goal.id,recipe:p.goal.id,rate:p.goal.rate,source:p.goal.source,archived:p.status==='archived',progress:projectProgress(p),beltPlan:p.beltPlan||null,logisticsTasks:logisticsFor(p),overall:overallProgress(withLogistics(p)),analysis,tasks:p.tasks.map(t=>({recipe:t.recipe,label:R[t.recipe]?.[0]||t.recipe,kind:noun(t.kind),profile:t.kind==='asm'?'Assembler '+(taskProfile(p,t).machine===1.25?'3':taskProfile(p,t).machine===.5?'1':'2'):t.kind==='furnace'?(R[p.furnaceItem]?.[0]||'2× furnace'):'',planned:t.planned,built:t.built}))};
+  let analysis=null;try{const result=p.standaloneAnalysis||p.design?.analysis||root.NauvisRecipeMath(R,p.goal,{stopBus:STOP_BUS,stopRaw:STOP_RAW,fluids:FLUID,names});if(result.entries.length===p.tasks.length&&result.entries.every(e=>p.tasks.some(t=>t.recipe===e.key&&t.planned===e.count)))analysis=result}catch{}
+  return {name:p.name,product:p.standaloneAnalysis?.name||R[p.goal.id]?.[0]||p.goal.id,recipe:p.goal.id,rate:p.goal.rate,source:p.goal.source,archived:p.status==='archived',progress:projectProgress(p),beltPlan:p.beltPlan||null,logisticsTasks:logisticsFor(p),overall:overallProgress(withLogistics(p)),analysis,tasks:p.tasks.map(t=>({recipe:t.recipe,label:p.standaloneAnalysis?.entries.find(e=>e.key===t.recipe)?.name||R[t.recipe]?.[0]||t.recipe,kind:noun(t.kind),profile:t.kind==='asm'?'Assembler '+(taskProfile(p,t).machine===1.25?'3':taskProfile(p,t).machine===.5?'1':'2'):t.kind==='furnace'?(R[p.furnaceItem]?.[0]||'2× furnace'):'',planned:t.planned,built:t.built}))};
  });
  root.NauvisProjectExport?.open(records);
 }
@@ -731,7 +733,7 @@ function attachEvents(){
 }
 function createFromRatio(result,options=null){
  if(!result?.entries?.length){root.alert('Choose a production target above zero before saving.');return}
- if(result.entries.some(row=>row.kind==='furnace')&&Number(setup.smelt.furnaceSpeed)!==2){root.alert('Raw blueprints use 2× steel/electric furnace speed. Set actual smelting to that speed before queueing, or choose bus-fed inputs.');return;}
+ if(!options?.planet&&result.entries.some(row=>row.kind==='furnace')&&Number(setup.smelt.furnaceSpeed)!==2){root.alert('Raw blueprints use 2× steel/electric furnace speed. Set actual smelting to that speed before queueing, or choose bus-fed inputs.');return;}
  $('projectsDialogError').hidden=true;openDialog('create',null,JSON.parse(JSON.stringify(result)),options);
 }
 function refresh(){render()}
