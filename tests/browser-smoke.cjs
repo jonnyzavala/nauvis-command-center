@@ -18,7 +18,7 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   let w=prep(await loading);
   assert(sawCurtain,'First paint hides app shell while intro script is still loading');
   w.localStorage.setItem('nauvis-focus-mode-v1','full');
-  w=await load('&nauvis-update=1.1.43');
+  w=await load('&nauvis-update=1.1.44');
   assert(w.document.body.dataset.appMode==='focus'&&w.document.querySelector('#build.active')&&!w.document.querySelector('#balance.active'),'Old full-mode preference cannot restore old startup page');
   assert(!w.NauvisIntro.active()&&!w.document.documentElement.hasAttribute('data-intro-boot'),'Update navigation skips intro and leaves no curtain');prep(w);
   w=await load('&recover=1');

@@ -4,6 +4,80 @@
 const FORMAT='fcc-district-plan',VERSION=1,MAX_ROWS=500;
 const string=(v,label,max=160)=>{if(typeof v!=='string'||!v.trim()||v.length>max)throw Error('Invalid '+label);return v.trim()};
 const integer=(v,min,max,label)=>{if(!Number.isSafeInteger(v)||v<min||v>max)throw Error('Invalid '+label);return v};
+const FULGORA_HINTS={
+ "Lightning protection": "Cover every occupied island tile with lightning rods; place more wherever buildings are outside protection.",
+ "Initial power grid": "Connect lightning rods and accumulators to the same electric network via poles or substations. Already established.",
+ "Cargo landing pad": "Place one landing pad and connect it to the local logistics network for incoming shipments.",
+ "Logistics network": "Place roboports and deploy construction/logistic robots; cover the working island.",
+ "Power capacity expansion": "Run the factory through a full day/night cycle. Accumulators must recharge at night and retain charge until the next storm. If full then empty, add storage; if never full, expand rod coverage. Aim for 25% reserve.",
+ "Scrap": "Place 12 big mining drills as space permits. At mining productivity 5, aim for two groups of six drills feeding 45 scrap/s each.",
+ "Scrap delivery": "Build two separate full blue-belt scrap feeds (45 items/s each) from miners to the recycler banks. Count one completed feed per notch, not individual belt pieces.",
+ "Recycling unlock": "Mine a Fulgoran vault ruin by hand to unlock the Recycler recipe.",
+ "Scrap recycling": "Build two banks of 18 recyclers each, each fed by one blue scrap belt. Start with the first bank; connect sorting and overflow before adding the second.",
+ "Mixed output": "Route the mixed outputs of each bank onto one blue belt toward the sorter. Count complete output routes, not pieces.",
+ "Recycler production": "Set one assembler to the recycler recipe on Fulgora; feed ingredients from recovered stock or imports, and limit its output buffer.",
+ "Resource buffers": "Create one dedicated storage buffer per sorted scrap product; preserve space for rare holmium and rocket ingredients.",
+ "Surplus routing": "Give all 12 product buffers a path to further processing or overflow control. Holmium is the exception: pause scrap when its protected buffer fills.",
+ "Iron plates from iron gears": "Feed surplus gears to recyclers; recover iron plates. Retain gears for the mall and send extra output to storage.",
+ "Green circuits and plastic from advanced circuits": "Recycle red circuits to recover green circuits, plastic and copper cable. Send these to the materials bus.",
+ "Copper plates from copper cable": "Recycle excess copper cable into copper plates. Reserve some cable for crafting and route recovered plates to the bus.",
+ "Stone bricks and iron ore from concrete": "Recycle surplus concrete into bricks and iron ore. Keep concrete for refined concrete and construction.",
+ "Circuits from processing units": "Recycle blue circuits only after reserving enough for rockets and electromagnetic plant production. Recover green and red circuits.",
+ "Copper and plastic from low density structures": "Recycle low density structures only if surplus; reserve sufficient LDS for rocket parts.",
+ "Iron and copper from batteries": "Recycle batteries only if surplus after accumulator and supercapacitor demand is met.",
+ "Iron ore": "Smelt recovered iron ore from concrete into iron plates; optional recovery line but useful for preventing buildup.",
+ "Excess materials": "Start with 12 disposal recyclers; increase capacity for whichever surplus backs up. These are separate from useful material recovery.",
+ "Disposal recirculation": "Prioritize normal consumption and storage; recycle surplus repeatedly until destroyed. Filter and return useful products only where storage has room. Check that the loop can never block.",
+ "Holmium protection": "Do not automatically destroy holmium ore. Wire its buffer to a scrap-feed inserter or belt; disable feed when the ore buffer reaches its safe capacity.",
+ "Heavy oil": "Place an offshore pump on the oil ocean shoreline. Pipe heavy oil directly to cracking and electrolyte production.",
+ "Water from ice": "Set one chemical plant to Ice melting (1 ice → 20 water). Feed sorted ice and pipe water to processing.",
+ "Light oil": "Set one chemical plant to Heavy oil cracking; supply heavy oil and water. Feed light oil to superconductors and rocket fuel.",
+ "Water tank": "One storage tank connected to the ice-melting output and water consumers.",
+ "Heavy oil tank": "One storage tank connected to the offshore pump and downstream heavy-oil users.",
+ "Light oil tank": "One storage tank connected to cracking output and light-oil consumers.",
+ "Holmium solution tank": "One shared buffer for solution feeding holmium plates, electrolyte and science.",
+ "Holmium processing unlock": "Recover the first holmium ore from scrap to unlock holmium processing.",
+ "Holmium solution": "Four chemical plants: each recipe uses 2 holmium ore, 1 stone and 10 water to make 100 solution. Connect to shared solution buffer.",
+ "Holmium plates": "Use one imported foundry for +50% inherent productivity; 20 solution per base plate. Assembler 3 is a temporary alternative.",
+ "EM plant unlock": "Craft 50 holmium plates to unlock electromagnetic plants, electrolyte, superconductors and supercapacitors.",
+ "Electrolyte": "Three electromagnetic plants. Feed stone, heavy oil and holmium solution. Pipe output to supercapacitors and science.",
+ "Superconductors": "One electromagnetic plant. Feed holmium plate, copper plate, plastic and light oil; supply supercapacitors.",
+ "Supercapacitors": "Two electromagnetic plants. Feed holmium plates, superconductors, green circuits, batteries and electrolyte; supply science.",
+ "Accumulators": "Two electromagnetic plants. Feed 2 iron plates and 5 batteries per craft; prioritize science and keep spare stock for power expansion.",
+ "Electromagnetic plants": "Use one assembler 3 initially (then an electromagnetic plant if desired). Each base craft uses 150 holmium plates, 50 steel, 50 blue circuits and 50 refined concrete.",
+ "Lightning rods": "One assembler produces rods locally (12 copper cable, 8 steel plates, 4 stone bricks). Limit stock to 50.",
+ "Refined concrete": "One assembler; supply recovered concrete, steel and iron sticks. Target 500 in storage.",
+ "Iron sticks": "One assembler for iron sticks from iron plates; feed refined concrete.",
+ "Lightning collectors": "Once researched, build a dedicated electromagnetic plant for collectors. Target 30 stock; expand coverage as needed.",
+ "Construction stock buffers": "Set stock targets: 20 recyclers, 10 EM plants, 300 accumulators, 50 rods and 500 refined concrete; adjust as required.",
+ "Electromagnetic science unlock": "Craft the first supercapacitor to unlock electromagnetic science.",
+ "Electromagnetic science": "Two electromagnetic plants, 36 science/min total at normal speed and inherent productivity. Feed accumulator, supercapacitor, electrolyte and holmium solution.",
+ "Rocket fuel": "Two assembler 3s using solid fuel and light oil. Reserve fuel for rocket parts; train fueling may require more.",
+ "Rocket silo": "Finish the rocket silo; supply blue circuits, low density structures and rocket fuel for rocket parts.",
+ "Science export buffer": "Store completed electromagnetic science in a provider or suitable logistics chest within the silo logistics network.",
+ "Automatic science shipping": "Request electromagnetic science from Fulgora on a transport platform; configure Nauvis landing pad requests and an appropriate loop between planets.",
+ "Iron gears sorting": "Filter iron gears off the mixed belt into its own buffer. Retain for construction; route surplus to iron-plate recyclers.",
+ "Solid fuel sorting": "Filter solid fuel off the mixed belt into its own buffer. Reserve for rocket fuel and trains; dispose of excess.",
+ "Concrete sorting": "Filter concrete off the mixed belt into its own buffer. Reserve for refined concrete and recycler construction; recycle surplus.",
+ "Ice sorting": "Filter ice off the mixed belt into its own buffer. Send to ice melting; buffer enough for water.",
+ "Steel plates sorting": "Filter steel plates off the mixed belt into its own buffer. Reserve for construction and EM plants; dispose of surplus only as needed.",
+ "Batteries sorting": "Filter batteries off the mixed belt into its own buffer. Supply accumulators and supercapacitors first.",
+ "Stone sorting": "Filter stone off the mixed belt into its own buffer. Supply holmium solution and electrolyte.",
+ "Copper cable sorting": "Filter copper cable off the mixed belt into its own buffer. Reserve for crafting and recycle excess into copper plates.",
+ "Advanced circuits sorting": "Filter advanced circuits off the mixed belt into its own buffer. Recycle for green circuits and plastic; keep some for the mall.",
+ "Processing units sorting": "Filter processing units off the mixed belt into its own buffer. Reserve first for rockets and EM plant production.",
+ "Low density structures sorting": "Filter low density structures off the mixed belt into its own buffer. Reserve first for rocket parts; recycle only surplus.",
+ "Holmium ore sorting": "Filter holmium ore off the mixed belt into its own buffer. Send to holmium processing; protect the buffer from disposal."
+};
+const FULGORA_LABELS={'Power capacity expansion':['Power reserve verified','Full-cycle power test'],'Scrap delivery':['Full blue scrap belts','Blue transport belt route'],'Mixed output':['Mixed recycler output belts','Blue transport belt route']};
+function clarifyRow(planId,r){
+ if(planId!=='fulgora-industrial-master-v1')return r;
+ const original=Object.keys(FULGORA_LABELS).find(k=>FULGORA_LABELS[k][0]===r.product)||r.product;
+ const hint=FULGORA_HINTS[original];
+ if(!hint)return r;
+ const label=FULGORA_LABELS[original];
+ return {...r,...(label?{product:label[0],machine:label[1]}:{}),instructions:r.instructions||hint};
+}
 function normalize(input){
  if(!input||input.format!==FORMAT||input.version!==VERSION||!Array.isArray(input.districts)||!input.districts.length||input.districts.length>60)throw Error('Choose an FCC district plan (format fcc-district-plan, version 1).');
  let count=0;
@@ -12,7 +86,7 @@ function normalize(input){
   count+=d.rows.length;if(count>MAX_ROWS)throw Error('A plan supports up to '+MAX_ROWS+' rows.');
   return {name:string(d.name,'district name',100),rows:d.rows.map(r=>{
    const target=integer(r.target,1,100000,'target count');
-   return {product:string(r.product,'product'),machine:string(r.machine,'machine'),target,built:integer(r.built??0,0,target,'built count'),destination:string(r.destination,'destination',180)};
+   return clarifyRow(input.id,{product:string(r.product,'product'),machine:string(r.machine,'machine'),target,built:integer(r.built??0,0,target,'built count'),destination:string(r.destination,'destination',180),...(typeof r.instructions==='string'&&r.instructions.trim()?{instructions:r.instructions.trim().slice(0,1200)}:{})});
   })};
  })};
  if(input.bus){
@@ -62,14 +136,35 @@ function districtConnections(p){
  const byName=new Map(p.districts.map((d,i)=>[d.name.toLowerCase(),i])),links=new Map();
  const add=(from,to,resource)=>{if(from===undefined||to===undefined||from===to)return;const k=from+':'+to,prior=links.get(k);if(prior){if(!prior.resources.includes(resource))prior.resources.push(resource)}else links.set(k,{from,to,resources:[resource]})};
  if(p.planet.toLowerCase()==='vulcanus')for(const [from,to,resource] of VULCANUS_ROUTES)add(byName.get(from.toLowerCase()),byName.get(to.toLowerCase()),resource);
+ if(p.id==='fulgora-industrial-master-v1')for(const [from,to,resource] of [
+ ['Foundation & infrastructure','Scrap extraction','Power and protection'],
+ ['Foundation & infrastructure','Oil & water','Power and protection'],
+ ['Sorting & storage','Science & spaceport','Processing units, low density structures and solid fuel'],
+ ['Sorting & storage','Electromagnetic industry','Batteries and stone'],
+ ['Sorting & storage','Holmium processing','Holmium ore and stone'],
+ ['Oil & water','Holmium processing','Water'],
+ ['Holmium processing','Electromagnetic industry','Holmium solution and plates']
+ ])add(byName.get(from.toLowerCase()),byName.get(to.toLowerCase()),resource);
  for(const [i,d] of p.districts.entries())for(const r of d.rows)for(const [name,k] of byName){if(k!==i&&r.destination.toLowerCase().includes(name))add(i,k,r.product)}
  return [...links.values()];
 }
 function districtLayers(p){
- const named=p.planet.toLowerCase()==='vulcanus'?VULCANUS_LAYERS.map(layer=>layer.map(name=>p.districts.findIndex(d=>d.name.toLowerCase()===name.toLowerCase())).filter(i=>i>=0)).filter(a=>a.length):[];
- const used=new Set(named.flat()),remainder=p.districts.map((_,i)=>i).filter(i=>!used.has(i));
- for(let i=0;i<remainder.length;i+=2)named.push(remainder.slice(i,i+2));
- return named;
+ // Preserve the established Vulcanus map. All other projects use the actual
+ // dependency graph, not pairs of consecutive checklist sections.
+ const names=p.districts.map(d=>d.name.toLowerCase());
+ if(p.planet.toLowerCase()==='vulcanus'&&VULCANUS_LAYERS.flat().every(n=>names.includes(n.toLowerCase()))&&names.length===VULCANUS_LAYERS.flat().length)
+  return VULCANUS_LAYERS.map(layer=>layer.map(n=>names.indexOf(n.toLowerCase())));
+ const n=names.length,edges=districtConnections(p),adj=Array.from({length:n},()=>[]);
+ for(const e of edges)adj[e.from].push(e.to);
+ // Strongly connected components share a stage; rank the resulting DAG.
+ const reach=adj.map((_,i)=>{const seen=new Set([i]),todo=[i];while(todo.length){for(const j of adj[todo.pop()])if(!seen.has(j)){seen.add(j);todo.push(j)}}return seen});
+ const group=Array(n).fill(-1),groups=[];
+ for(let i=0;i<n;i++)if(group[i]===-1){const members=[];for(let j=i;j<n;j++)if(group[j]===-1&&reach[i].has(j)&&reach[j].has(i)){group[j]=groups.length;members.push(j)}groups.push(members)}
+ const next=groups.map(()=>new Set()),inDegree=groups.map(()=>0),ranks=groups.map(()=>0);
+ for(const e of edges){const a=group[e.from],b=group[e.to];if(a!==b&&!next[a].has(b)){next[a].add(b);inDegree[b]++}}
+ const todo=inDegree.flatMap((v,i)=>v===0?[i]:[]);while(todo.length){const a=todo.shift();for(const b of next[a]){ranks[b]=Math.max(ranks[b],ranks[a]+1);if(--inDegree[b]===0)todo.push(b)}}
+ const layers=[];groups.forEach((members,i)=>{(layers[ranks[i]]??=[]).push(...members)});
+ return layers.filter(Boolean);
 }
 
 // The final project milestone is a projection of existing objectives, never an extra task.
@@ -106,7 +201,11 @@ if(typeof document==='undefined')return;
 const host=document.getElementById('fccDistrictPlans');if(!host)return;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let preview=null,editing=null;const selected=new Map(),views=new Map(),maps=new Map(),flowDirections=new Map(),miniPreferences=new Map();
-const getView=id=>views.get(id)||'focus',getMap=id=>maps.get(id)||'grid';
+const MAP_PREF='fcc-district-map-v1';
+function restoreMapPrefs(){try{const prefs=JSON.parse(localStorage.getItem(MAP_PREF)||'{}');for(const [id,v] of Object.entries(prefs))if(v==='web'||v==='grid')maps.set(id,v)}catch{}}
+function setMap(id,mode){if(mode!=='web'&&mode!=='grid')return;maps.set(id,mode);try{localStorage.setItem(MAP_PREF,JSON.stringify(Object.fromEntries(maps)))}catch{}}
+restoreMapPrefs();
+const getView=id=>views.get(id)||'focus',getMap=id=>maps.get(id)||'web';
 const picker=document.getElementById('fccConstructionPicker');
 let choice='arrays',frame=0;try{choice=localStorage.getItem('fcc-construction-choice')||'arrays'}catch{}
 const types=document.getElementById('fccConstructionTypes'),isDistrict=value=>value==='districts'||value.startsWith('district:'),lastChoice={arrays:'arrays',districts:'districts'};try{Object.assign(lastChoice,JSON.parse(localStorage.getItem('fcc-construction-types')||'{}'))}catch{};lastChoice[isDistrict(choice)?'districts':'arrays']=choice;
@@ -278,7 +377,7 @@ function notchesMarkup(target){
  return '<div class="fcc-slider-notches" aria-hidden="true">'+marks.map(n=>'<i style="left:'+n/target*100+'%"'+(n===0?' class="fcc-notch-zero"':'')+'></i>').join('')+'</div>'+(step>1?'<small class="fcc-notch-key">One unit per step · grouped marks</small>':'');
 }
 function taskMarkup(p,r,j,i,dc,readonly){
- return '<div class="fcc-task" style="--district:'+dc+'" data-fcc-done="'+(r.built===r.target)+'" data-fcc-row="'+j+'"><div class="fcc-task-top">'+icon(itemId(r.product),32)+'<div class="fcc-task-name"><b>'+esc(r.product)+'</b><small>'+icon(machineId(r.machine),16)+esc(r.machine)+'</small></div><strong data-fcc-count>'+r.built+'<span>/'+r.target+'</span></strong></div><div class="fcc-destinations">'+destinationMarkup(r.destination)+'</div><div class="fcc-block-wrap">'+blocksMarkup(r.target,r.built)+'</div>'+
+ return '<div class="fcc-task" style="--district:'+dc+'" data-fcc-done="'+(r.built===r.target)+'" data-fcc-row="'+j+'"><div class="fcc-task-top">'+icon(itemId(r.product),32)+'<div class="fcc-task-name"><b>'+esc(r.product)+'</b><small>'+icon(machineId(r.machine),16)+esc(r.machine)+'</small></div><strong data-fcc-count>'+r.built+'<span>/'+r.target+'</span></strong></div><div class="fcc-destinations">'+destinationMarkup(r.destination)+'</div>'+(r.instructions?'<div class="fcc-task-instructions"><b>Build / configure</b> '+esc(r.instructions)+'</div>':'')+'<div class="fcc-block-wrap">'+blocksMarkup(r.target,r.built)+'</div>'+
  (readonly?'':'<div class="fcc-task-controls"><div class="fcc-notched-slider"><input aria-label="'+esc(r.product)+' built" type="range" min="0" max="'+r.target+'" step="1" value="'+r.built+'" data-sound-value="'+r.built+'" data-fcc-slider="'+esc(p.id)+'" data-d="'+i+'" data-r="'+j+'">'+notchesMarkup(r.target)+'</div><label class="fcc-check"><input type="checkbox" aria-label="Complete '+esc(r.product)+'" data-fcc-check="'+esc(p.id)+'" data-d="'+i+'" data-r="'+j+'" '+(r.built===r.target?'checked':'')+'> Done</label></div><div class="fcc-exact-row"><label>Exact built <input type="number" inputmode="numeric" min="0" max="'+r.target+'" step="1" value="'+r.built+'" data-fcc-exact="'+esc(p.id)+'" data-d="'+i+'" data-r="'+j+'" aria-label="Exact built '+esc(r.product)+'"></label><span>'+r.target+' planned</span></div>')+'</div>';
 }
 function districtMarkup(p,i,readonly){
@@ -361,7 +460,7 @@ host.addEventListener('input',e=>{
  if(e.target.matches('[data-fcc-slider]')){const t=e.target,p=livePlan(t.dataset.fccSlider,+t.dataset.d,+t.dataset.r,+t.value);if(p)paintProgress(p,+t.dataset.d,+t.dataset.r);}
 });
 host.addEventListener('change',async e=>{
- try{const t=e.target;if(t.matches('[data-fcc-map-slider]')){maps.set(t.dataset.fccMapSlider,t.value==='1'?'web':'grid');const y=root.scrollY;render();root.scrollTo?.({top:y,behavior:'instant'});}
+ try{const t=e.target;if(t.matches('[data-fcc-map-slider]')){setMap(t.dataset.fccMapSlider,t.value==='1'?'web':'grid');const y=root.scrollY;render();root.scrollTo?.({top:y,behavior:'instant'});}
  else if(t.matches('[data-fcc-slider]'))update(t.dataset.fccSlider,+t.dataset.d,+t.dataset.r,+t.value);
  else if(t.matches('[data-fcc-exact]')){const p=read().find(p=>p.id===t.dataset.fccExact),row=p?.districts[+t.dataset.d]?.rows[+t.dataset.r];if(!row)return;try{if(t.value.trim()==='')throw Error('Enter a whole built count.');const n=integer(Number(t.value),0,row.target,'built count');update(p.id,+t.dataset.d,+t.dataset.r,n);}catch(err){t.value=String(row.built);msg(err.message);}}
  else if(t.matches('[data-fcc-check]')){const row=read().find(p=>p.id===t.dataset.fccCheck)?.districts[+t.dataset.d]?.rows[+t.dataset.r];if(row)update(t.dataset.fccCheck,+t.dataset.d,+t.dataset.r,t.checked?row.target:0);}
@@ -374,7 +473,7 @@ host.addEventListener('click',e=>{
  if(b.dataset.fccMiniToggle){const id=b.dataset.fccMiniToggle,value=miniPreferences.get(id)===false;miniPreferences.set(id,value);b.setAttribute('aria-pressed',String(value));b.textContent='Map '+(value?'▾':'▸');updateSticky();}
  else if(b.dataset.fccFlowDirection){const plan=b.closest('[data-fcc-plan-id]'),graph=plan?.querySelector('.fcc-flow-scroll:not(.fcc-mini-flow-scroll) .fcc-flowchart');if(graph){flowDirections.set(plan.dataset.fccPlanId,b.dataset.fccFlowDirection);graph.dataset.fccFlowChoice=b.dataset.fccFlowDirection;plan.querySelectorAll('[data-fcc-flow-direction]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));scheduleFlow()}}
  else if(b.dataset.fccSelect){selectDistrict(b.dataset.fccSelect,+b.dataset.d);}
- else if(b.dataset.fccMap||b.dataset.fccView){if(b.dataset.fccMap)maps.set(b.dataset.fccMap,b.dataset.mode);if(b.dataset.fccView)views.set(b.dataset.fccView,b.dataset.mode);const y=root.scrollY;render();root.scrollTo?.({top:y,behavior:'instant'});}
+ else if(b.dataset.fccMap||b.dataset.fccView){if(b.dataset.fccMap)setMap(b.dataset.fccMap,b.dataset.mode);if(b.dataset.fccView)views.set(b.dataset.fccView,b.dataset.mode);const y=root.scrollY;render();root.scrollTo?.({top:y,behavior:'instant'});}
  else if(b.hasAttribute('data-fcc-new'))open({...template,id:uid()});
  else if(b.hasAttribute('data-fcc-file'))host.querySelector('[data-fcc-file-input]').click();
  else if(b.hasAttribute('data-fcc-vulcanus'))open(bundled);

@@ -35,3 +35,16 @@ test('cyclic imported plans still have a reachable final milestone',()=>{
  const p={planet:'Gleba',districts:[{name:'Orchard',rows:[{product:'Fruit',destination:'Jelly plant'}]},{name:'Jelly plant',rows:[{product:'Jelly',destination:'Orchard'}]},{name:'Spaceport',rows:[]}]};
  const g=districtGoalGraph(p);assert.ok(g.links.some(l=>l.milestone&&l.from===2));assert.ok(g.links.some(l=>l.milestone&&l.from<2));
 });
+
+test('Fulgora objective instructions preserve progress and survive round trips',()=>{
+ const {normalize}=require('../district-plans.js');
+ const p={format:'fcc-district-plan',version:1,id:'fulgora-industrial-master-v1',name:'Fulgora',planet:'Fulgora',districts:[{name:'Scrap extraction',rows:[{product:'Scrap delivery',machine:'Blue transport belt',target:2,built:1,destination:'Primary recycling'}]}]};
+ const q=normalize(p),r=q.districts[0].rows[0];assert.equal(r.product,'Full blue scrap belts');assert.equal(r.built,1);assert.equal(r.target,2);assert.match(r.instructions,/45 items\/s each/);assert.deepEqual(normalize(q),q);
+ p.districts[0].rows[0].instructions='My own note';assert.equal(normalize(p).districts[0].rows[0].instructions,'My own note');
+});
+test('imported DAG layers are dependency-driven rather than paired by checklist order',()=>{
+ const {districtLayers,districtConnections}=require('../district-plans.js');
+ const p={planet:'Fulgora',districts:[{name:'Science',rows:[]},{name:'Extraction',rows:[{product:'Scrap',destination:'Recycling'}]},{name:'Recycling',rows:[{product:'Ore',destination:'Science'}]},{name:'Power',rows:[{product:'Electricity',destination:'Extraction'}]}]};
+ assert.deepEqual(districtLayers(p),[[3],[1],[2],[0]]);
+ const stage=new Map(districtLayers(p).flatMap((xs,i)=>xs.map(x=>[x,i])));assert.ok(districtConnections(p).every(e=>stage.get(e.from)<stage.get(e.to)));
+});

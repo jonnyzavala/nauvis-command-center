@@ -286,3 +286,6 @@
 .fcc-six-worlds button[data-fcc-planet=Aquilo]{--world:#9ce4ff;--orb:#529fbb;--orb-hi:#e2f8ff;--shadow:#28416a}
 .fcc-six-worlds button[data-fcc-planet=Orbit]{--world:#d6baf9;--orb:#7a729c;--orb-hi:#dfd7f1;--shadow:#252942}
 .fcc-plan-setup .fcc-world-brief{display:flex;flex-wrap:wrap;font-size:10px}
+
+/* Inline district instructions remain visible beside the relevant objective. */
+#fccDistrictPlans .fcc-task-instructions{font-size:12px;line-height:1.45;color:#c1d4df;background:#14263180;border-left:2px solid var(--district);border-radius:5px;padding:7px 9px;margin:4px 0 6px;overflow-wrap:anywhere}#fccDistrictPlans .fcc-task-instructions b{display:block;color:var(--district);font-size:10px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
