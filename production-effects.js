@@ -33,6 +33,19 @@ function settings(input={}){
  if(!Number.isFinite(beacon)||beacon<0||beacon>300)throw Error('Effective beacon speed bonus must be between 0 and +300%.');
  return {moduleType:type,moduleCount:count,moduleType2:secondType,moduleCount2:secondCount,machineQuality:quality,beaconSpeed:beacon};
 }
+// Check only planned assembler stages; tier 1 has no fluid ports.
+function assemblerOneIssue(recipes,query,context){
+ if(Number(query.machine)!==.5)return null;
+ const fluid=new Set(context.fluids||[]),stop=query.source==='direct'?new Set(Object.keys(recipes[query.id]?.[4]||{})):new Set(query.source==='bus'?context.stopBus:context.stopRaw),seen=new Set();
+ function visit(id,rootItem=false){
+  if((!rootItem&&stop.has(id))||seen.has(id)||!recipes[id])return null;
+  seen.add(id);const r=recipes[id],ingredients=Object.keys(r[4]||{});
+  if(r[3]==='asm'&&(fluid.has(id)||ingredients.some(k=>fluid.has(k))))return r[0]+' requires a fluid-capable assembler. Choose Assembler 2 or 3.';
+  for(const input of ingredients){const issue=visit(input);if(issue)return issue;}
+  return null;
+ }
+ return visit(query.id,true);
+}
 function forRecipe(id,kind,input={}){
  const cfg=settings(input);
  const tier=Number(input.machine??input.tier??.75);
@@ -229,7 +242,7 @@ function normalizeLogisticsDrafts(value){
   if(!row||typeof row.id!=='string'||!row.id||row.id.length>100||seen.has(row.id)||typeof row.name!=='string'||!row.name.trim()||row.name.length>100)throw Error('Invalid saved Logistics draft identity.');
   seen.add(row.id);
   const g=row.goal;
-  if(!g||typeof g.id!=='string'||!g.id||g.id.length>100||!Number.isFinite(g.rate)||g.rate<=0||g.rate>25000||![.75,1.25].includes(g.machine)||![900,1800,2700].includes(g.belt)||!['bus','raw'].includes(g.source))throw Error('Invalid saved Logistics goal.');
+  if(!g||typeof g.id!=='string'||!g.id||g.id.length>100||!Number.isFinite(g.rate)||g.rate<=0||g.rate>25000||![.5,.75,1.25].includes(g.machine)||![900,1800,2700].includes(g.belt)||!['bus','raw'].includes(g.source))throw Error('Invalid saved Logistics goal.');
   if(!Array.isArray(row.reuseKeys)||row.reuseKeys.length>200||row.reuseKeys.some(k=>typeof k!=='string'||!k.startsWith('machine:')||k.length>300))throw Error('Invalid saved Logistics reuse selections.');
   const focus=typeof row.focus==='string'&&row.focus.length<=100?row.focus:g.id;
   const updatedAt=typeof row.updatedAt==='string'&&row.updatedAt.length<=40?row.updatedAt:'';
@@ -249,6 +262,6 @@ function validateOwnershipSnapshot(data){
  return true;
 }
 if(typeof module==='object'&&module.exports)
- module.exports={forRecipe,settings,effectiveOutputPerCraft,recipeRates,recordedRates,machineKey,materializeMachineKeys,newMachineKey,machineKeyMatches,supportedRate,SMELT_FIELDS,validateSmeltProfiles,smeltingRates,smeltingCapacity,smeltOwnership,editSmelting,applySmeltBuildDelta,prepareBackupImport,validateOwnershipSnapshot,normalizeLogisticsDrafts,saveLogisticsDraft,normalizeProposalRoutes,PROD_ALLOWED,QUALITIES,MODULE_TYPES,MODULE_OPTIONS,MODULE_DATA};
-root.NauvisEffects={forRecipe,settings,effectiveOutputPerCraft,recipeRates,recordedRates,machineKey,materializeMachineKeys,newMachineKey,machineKeyMatches,supportedRate,SMELT_FIELDS,validateSmeltProfiles,smeltingRates,smeltingCapacity,smeltOwnership,editSmelting,applySmeltBuildDelta,prepareBackupImport,validateOwnershipSnapshot,normalizeLogisticsDrafts,saveLogisticsDraft,normalizeProposalRoutes,PROD_ALLOWED,QUALITIES,MODULE_TYPES,MODULE_OPTIONS,MODULE_DATA};
+ module.exports={assemblerOneIssue,forRecipe,settings,effectiveOutputPerCraft,recipeRates,recordedRates,machineKey,materializeMachineKeys,newMachineKey,machineKeyMatches,supportedRate,SMELT_FIELDS,validateSmeltProfiles,smeltingRates,smeltingCapacity,smeltOwnership,editSmelting,applySmeltBuildDelta,prepareBackupImport,validateOwnershipSnapshot,normalizeLogisticsDrafts,saveLogisticsDraft,normalizeProposalRoutes,PROD_ALLOWED,QUALITIES,MODULE_TYPES,MODULE_OPTIONS,MODULE_DATA};
+root.NauvisEffects={assemblerOneIssue,forRecipe,settings,effectiveOutputPerCraft,recipeRates,recordedRates,machineKey,materializeMachineKeys,newMachineKey,machineKeyMatches,supportedRate,SMELT_FIELDS,validateSmeltProfiles,smeltingRates,smeltingCapacity,smeltOwnership,editSmelting,applySmeltBuildDelta,prepareBackupImport,validateOwnershipSnapshot,normalizeLogisticsDrafts,saveLogisticsDraft,normalizeProposalRoutes,PROD_ALLOWED,QUALITIES,MODULE_TYPES,MODULE_OPTIONS,MODULE_DATA};
 })(typeof window==='undefined'?globalThis:window);

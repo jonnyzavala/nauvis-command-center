@@ -70,7 +70,7 @@ function buildProject(name,analysis,id,createdAt,furnaceItem=null,beltPlan=null,
 }
 // Remaining machine items and their immediate crafting ingredients.
 function constructionMaterials(project,recipes){
- const machineItems={asm:project.goal.machine===1.25?'assembling-machine-3':'assembling-machine-2',chem:'chemical-plant',furnace:project.furnaceItem};
+ const machineItems={asm:project.goal.machine===1.25?'assembling-machine-3':project.goal.machine===.5?'assembling-machine-1':'assembling-machine-2',chem:'chemical-plant',furnace:project.furnaceItem};
  const counts=new Map(),ingredients=new Map(),unknown=[];
  for(const t of project.tasks||[]){
   const key=t.kind==='asm'?(taskProfile(project,t).machine===.5?'assembling-machine-1':taskProfile(project,t).machine===1.25?'assembling-machine-3':'assembling-machine-2'):machineItems[t.kind];if(!key){if(['asm','chem','furnace'].includes(t.kind)&&t.planned>t.built)unknown.push('unspecified '+t.kind+' machine');continue;}

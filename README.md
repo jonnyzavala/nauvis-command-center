@@ -310,3 +310,6 @@ Active project checklists open by default, precede collapsed reference material,
 
 ### v1.1.3 · Visual Flow workspace
 Blueprint belts opens the existing lane-pairing and production-chain diagrams directly from the current Planner, with selectable belt tier and receiving array. Quick split is a separate diagram-first local what-if view with editable source and destination nodes and a collapsed configuration form. Explicit blueprint input import populates demand and suggested minimum belts; unknown supply stays zero until entered. Proposed network opens with recommended hypothetical routes, while Existing network opens the original resource diagram. No factory changes from these views.
+
+### v1.1.45 · Assembler 1
+Planner production settings now support Assembler 1 (0.5× normal crafting speed, no module slots or beacon effects). Tier 1 is allowed only when planned assembler stages are solid-only; fluid recipes require AM2 or higher. Existing projects and factory records are retained. New-playthrough onboarding chooses AM1 by default.

@@ -24,7 +24,7 @@ function prepareOnboarding(snapshot,config,context){
  if(!emptyFactory(snapshot))throw Error('Inventory is no longer empty. Reopen the tour; existing records will not be replaced.');
  if(!['new','existing'].includes(config.mode))throw Error('Choose a playthrough type.');
  const n=clone(snapshot),belt=Number(config.belt),furnace=Number(config.furnace),machine=Number(config.machine);
- if(![900,1800,2700].includes(belt)||![1,2].includes(furnace)||![.75,1.25].includes(machine))throw Error('Choose a supported equipment preference.');
+ if(![900,1800,2700].includes(belt)||![1,2].includes(furnace)||![.5,.75,1.25].includes(machine))throw Error('Choose a supported equipment preference.');
  n.setup.smelt={...n.setup.smelt,beltTier:belt,furnaceSpeed:furnace};n.guide.belt=belt;n.guide.machine=machine;
  if(config.goal){
   if(!Object.hasOwn(context.recipes,config.goal))throw Error('Choose a supported planning goal.');
@@ -64,7 +64,7 @@ const tours=[
  ['log','Engineer’s log','Review project activity and record notes for your next session.']
 ];
 function remember(){try{localStorage.setItem(seenKey,'1')}catch{}}
-function defaults(s){return {mode:'',belt:s.guide.belt||900,furnace:s.setup.smelt?.furnaceSpeed||2,machine:[.75,1.25].includes(s.guide.machine)?s.guide.machine:.75,goal:'',rate:30,source:'bus',smelt:{},oil:{},lines:[]}}
+function defaults(s){return {mode:'',belt:s.guide.belt||900,furnace:s.setup.smelt?.furnaceSpeed||2,machine:[.5,.75,1.25].includes(s.guide.machine)?s.guide.machine:.75,goal:'',rate:30,source:'bus',smelt:{},oil:{},lines:[]}}
 function open(reason='manual'){
  if(dialog.open)return;
  // Leave recovery before starting the main-app tour or onboarding modal.
@@ -90,8 +90,8 @@ function render(){
    '<div class="onboard-choice-grid"><button type="button" data-onboard-mode="new" aria-pressed="'+(config.mode==='new')+'"><strong>Brand-new save</strong><span>Start with an empty factory and choose your first planning goal.</span></button><button type="button" data-onboard-mode="existing" aria-pressed="'+(config.mode==='existing')+'"><strong>Existing playthrough</strong><span>Enter actual counts to seed Inventory and help Balance get useful immediately.</span></button></div>'+nav();
  }else if(step===1){
   html=title('Equipment and your next goal','Select equipment assumptions. A planning goal is optional and never records production.')+progress+
-   '<div class="onboard-grid">'+select('Main output belt / planning belt','belt',[[900,'Yellow · 15/s'],[1800,'Red · 30/s'],[2700,'Blue · 45/s']],config.belt)+select('Baseline furnace','furnace',[[1,'Stone · 1×'],[2,'Steel / electric · 2×']],config.furnace)+select('Blueprint assembler preference','machine',[[.75,'Assembler 2'],[1.25,'Assembler 3']],config.machine)+select('Next recipe to plan (optional)','goal',[['','Keep current goal'],...recipes()],config.goal)+
-   (config.goal?number('Target items / minute','rate',config.rate)+select('Ingredient planning boundary','source',[['bus','Main bus inputs'],['raw','Raw inputs']],config.source):'')+'</div><p class="small">Actual Assembler 1 counts can be recorded below. Designer currently supports Assembler 2 and 3 only. A new goal starts with normal quality and no module/beacon bonuses. Mixed furnace and belt setups can be refined later.</p>'+nav();
+   '<div class="onboard-grid">'+select('Main output belt / planning belt','belt',[[900,'Yellow · 15/s'],[1800,'Red · 30/s'],[2700,'Blue · 45/s']],config.belt)+select('Baseline furnace','furnace',[[1,'Stone · 1×'],[2,'Steel / electric · 2×']],config.furnace)+select('Blueprint assembler preference','machine',[[.5,'Assembler 1'],[.75,'Assembler 2'],[1.25,'Assembler 3']],config.machine)+select('Next recipe to plan (optional)','goal',[['','Keep current goal'],...recipes()],config.goal)+
+   (config.goal?number('Target items / minute','rate',config.rate)+select('Ingredient planning boundary','source',[['bus','Main bus inputs'],['raw','Raw inputs']],config.source):'')+'</div><p class="small">Assembler 1 is supported for solid-only recipes. Fluid recipes require Assembler 2 or 3. A new goal starts with normal quality and no module/beacon bonuses. Mixed furnace and belt setups can be refined later.</p>'+nav();
  }else if(step===2){
   if(config.mode==='new')html=title('Start with a clean slate','There is no equipment to record yet. You can add machines as you actually build them.')+progress+'<p>Inventory stays empty. Start in Blueprint Designer for a production plan, or use Quick Change as you place your first machines.</p>'+nav('Review setup');
   else html=title('Record existing smelting and oil','Enter only numbers you know. Blank fields remain unrecorded (zero in the current ledger).')+progress+'<h3>Smelting</h3><div class="onboard-grid">'+SMELT.map(([k,l])=>number(l,'smelt:'+k,config.smelt[k])).join('')+'</div><h3>Advanced oil</h3><div class="onboard-grid">'+OIL.map(([k,l])=>number(l,'oil:'+k,config.oil[k])).join('')+'</div><p class="small">Basic oil recipes, mixed furnace profiles, belts and other infrastructure can be refined separately. No output belts are inferred from furnace counts.</p>'+nav('Production lines');
@@ -132,7 +132,7 @@ host.addEventListener('click',e=>{
  readFields();notice='';
  try{
   if(b.dataset.onboardMode){config.mode=b.dataset.onboardMode;
-   if(config.mode==='new'){config.belt=900;config.furnace=1;config.machine=.75;config.goal='automation-science-pack';config.rate=30;config.source='raw'}
+   if(config.mode==='new'){config.belt=900;config.furnace=1;config.machine=.5;config.goal='automation-science-pack';config.rate=30;config.source='raw'}
    else {config.belt=baseline.guide.belt||900;config.furnace=baseline.setup.smelt?.furnaceSpeed||2;config.goal='';config.source='bus'}
    render();return;
   }
