@@ -381,6 +381,18 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   assert(!w.document.querySelector('#build [data-ratio-logistics-preview],#plannerNetwork'),'Planner has no network shortcuts');
   click(w,'#nauvisCoach [data-coach-action="finish"]');
   assert(count(w)===4&&snap(w).plan.projects.length===0&&!snap(w).setup.logistics,'Practice example leaves actual inventory, projects and routes untouched');
+  // Exercise the user-facing assembler dropdown on the real production page.
+  set(w,'#build [data-ratio-field="machine"]','0.5');
+  set(w,'#build [data-ratio-field="belt"]','1800');
+  set(w,'#build [data-ratio-field="rate"]','3600');
+  const early=w.NauvisRatioExplorer.currentResult();
+  assert(early.machine===.5&&early.entries.find(x=>x.key==='iron-gear-wheel').count===60&&early.outputStream.belts===2,'Assembler 1 selection sizes two red gear belts');
+  assert(early.external.find(x=>x.key==='iron-plate').belts===4,'Assembler 1 gear plan shows four red plate belts');
+  set(w,'#build [data-ratio-field="id"]','processing-unit');
+  assert(w.NauvisRatioExplorer.currentResult().machine===.75&&w.document.querySelector('#build [data-ratio-error]').textContent.includes('fluid-capable'),'Fluid recipe switches to Assembler 2 with explanation');
+  set(w,'#build [data-ratio-field="machine"]','0.5');
+  assert(w.NauvisRatioExplorer.currentResult().machine===.75,'Incompatible tier selection preserves valid recipe');
+  assert(count(w)===4,'Selecting early-game profile does not record machines');
   w.NauvisCoach.start('setup');click(w,'#setupAddMachine');
   await new Promise(r=>setTimeout(r,150));
   assert(w.NauvisCoach.state().index===1&&w.document.querySelector('#quickAddPanel #nauvisCoach'),'Quick Change coaching is inside actual editor');
