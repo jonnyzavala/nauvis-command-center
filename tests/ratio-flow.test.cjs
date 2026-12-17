@@ -97,10 +97,10 @@ test('layout stays inside explorer and switches to vertical diagram on iPhone',(
  assert.match(style,/\.ratio-flow-node-label strong\{font-size:11px\}/);
 });
 test('version and offline caching include the visual graph without editing cloud sync',()=>{
- assert.match(html,/Factorio Command Center v1\.1\.44/);
- assert.match(html,/href="\.\/ratio-flow\.css\?v=1\.1\.44"/);
- assert.match(html,/src="\.\/ratio-flow\.js\?v=1\.1\.44" defer/);
- assert.match(worker,/nauvis-shell-v10144/);
+ assert.match(html,/Factorio Command Center v1\.1\.45/);
+ assert.match(html,/href="\.\/ratio-flow\.css\?v=1\.1\.45"/);
+ assert.match(html,/src="\.\/ratio-flow\.js\?v=1\.1\.45" defer/);
+ assert.match(worker,/nauvis-shell-v10145/);
  assert.match(worker,/ratio-flow\.css/);
  assert.match(worker,/ratio-flow\.js/);
  assert.match(html,/sync\/cloud-sync\.js/);

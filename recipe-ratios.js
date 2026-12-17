@@ -18,10 +18,11 @@ function analyzeRecipeRatios(recipes,query,context){
  const id=query.id,recipe=recipes[id],rate=query.machineCount===undefined?assertFiniteRate(query.rate,'Target'):machineTarget(recipes,query,query.machineCount);
  if(!recipe)throw Error('Choose a supported recipe.');
  const speed=Number(query.machine),belt=Number(query.belt),source=query.source;
- if(![.75,1.25].includes(speed))throw Error('Choose an available assembler tier.');
+ if(![.5,.75,1.25].includes(speed))throw Error('Choose an available assembler tier.');
  if(![900,1800,2700].includes(belt))throw Error('Choose a supported transport belt.');
  if(!['bus','raw','direct'].includes(source))throw Error('Choose bus-fed or raw-material inputs.');
  const effectsLib=root.NauvisEffects||(typeof require==='function'?require('./production-effects.js'):null);
+ const incompatible=effectsLib?.assemblerOneIssue?.(recipes,query,context);if(incompatible)throw Error(incompatible);
  const effectiveFor=(item,r)=>{
   if(effectsLib)return effectsLib.forRecipe(item,r[3],query);
   const machineSpeed=r[3]==='asm'?speed:r[3]==='furnace'?2:1;
@@ -199,6 +200,7 @@ let recipes=R,contexts=baseContexts,planet='Nauvis',mode='output',machineCount=1
 function setPlanet(p){planet=p;const m=root.FCCSpaceAge.model(R,baseContexts,p);recipes=m.recipes;contexts=m.contexts;}
 setPlanet('Nauvis');
 function syncRate(){if(mode==='machines')state.rate=machineTarget(recipes,state,machineCount);}
+let tierNotice='';
 let recipeFilter='',recipeCategory='all',laneRounded=false,laneArray=null,laneOpen=false,upgradeCount=null;
 const commonRecipes=['electronic-circuit','advanced-circuit','processing-unit','low-density-structure','rocket-fuel','uranium-fuel-cell','iron-plate','copper-plate','plastic-bar','battery','automation-science-pack','chemical-science-pack'];
 const recentKey='nauvis-recent-recipes-v1';let recentRecipes=[];
@@ -263,7 +265,7 @@ function lanePanel(result){
 function buildView(result,card){
  const cardKey=card.dataset.ratioExplorer;
  const id=key=>'ratio-'+cardKey+'-'+key;
- const tiers=[['0.75','Assembler 2 · 0.75×'],['1.25','Assembler 3 · 1.25×']];
+ const tiers=[['0.5','Assembler 1 · 0.50×'],['0.75','Assembler 2 · 0.75×'],['1.25','Assembler 3 · 1.25×']];
  const rec=recommendation();
  const advancedOn=state.moduleType!=='none'&&state.moduleCount>0||
   state.moduleType2!=='none'&&state.moduleCount2>0||state.machineQuality!=='normal'||state.beaconSpeed>0;
@@ -289,10 +291,10 @@ function buildView(result,card){
     '<div class="ratio-field ratio-recipe-field"><label>Recipe</label><details class="ratio-recipe-search"><summary>'+itemGlyph(state.id,25)+'<span>'+escape(recipes[state.id][0])+'</span><span aria-hidden="true">⌄</span></summary><div class="ratio-search-fields"><input id="'+id('search')+'" data-ratio-search type="search" aria-label="Find recipe" placeholder="Search recipes…" value="'+escape(recipeFilter)+'" autocomplete="off"><select data-recipe-filter aria-label="Recipe category">'+select([['all','Quick picks'],['browse','All recipes'],...RECIPE_GROUPS.map(g=>[g,g])],recipeCategory)+'</select><div data-recipe-results>'+recipeResults()+'</div></div></details><select hidden id="'+id('id')+'" data-ratio-field="id" aria-label="Selected recipe">'+groupedOptions()+'</select></div>'+
     (mode==='machines'?'<div class="ratio-field"><label for="'+id('machines')+'">Final machine count</label><input id="'+id('machines')+'" data-fcc-machine-count type="number" inputmode="numeric" min="1" max="10000" step="1" value="'+machineCount+'"><small>'+number(result.rate)+'/min rated output</small></div>':'<div class="ratio-field"><label for="'+id('rate')+'">Output / min</label><input id="'+id('rate')+'" data-ratio-field="rate" type="number" inputmode="decimal" min="0" max="25000" step="0.1" value="'+state.rate+'"></div>')+'</div></div>'+
     (mode==='output'?'<section class="ratio-preset-panel ratio-compact-presets" aria-label="Output target recommendation"><div class="ratio-preset-options">'+presetButtons+'</div></section>':'<p class="ratio-muted">The selected final recipe count stays fixed while modules and beacons change its output. Upstream machines recalculate.</p>');
- const settings='<details class="ratio-planning-settings" data-ratio-settings><summary>Production settings <small>'+escape(state.machine===1.25?'Assembler 3':'Assembler 2')+' · '+(state.source==='bus'?'Bus-fed':state.source==='direct'?'Direct inputs':'Raw inputs')+(advancedOn?' · Upgrades active':'')+'</small></summary><div class="ratio-settings-body"><div class="ratio-fields">'+
+ const settings='<details class="ratio-planning-settings" data-ratio-settings><summary>Production settings <small>'+escape(state.machine===1.25?'Assembler 3':state.machine===.5?'Assembler 1':'Assembler 2')+' · '+(state.source==='bus'?'Bus-fed':state.source==='direct'?'Direct inputs':'Raw inputs')+(advancedOn?' · Upgrades active':'')+'</small></summary><div class="ratio-settings-body"><div class="ratio-fields">'+
     selectField('machine','Assembler tier',tiers,state.machine)+
     selectField('source','Upstream production',[['bus','Bus-fed: produce local intermediates'],['raw','Raw: include smelting + chemicals'],['direct','Only this recipe · incoming inputs']],state.source)+
-    selectField('belt','Default feeder belt',[['900','Yellow · 900/min'],['1800','Red · 1,800/min'],['2700','Blue · 2,700/min']],state.belt)+'</div>'+advanced+
+    selectField('belt','Default feeder belt',[['900','Yellow · 900/min'],['1800','Red · 1,800/min'],['2700','Blue · 2,700/min']],state.belt)+'</div>'+(state.machine===.5?'<p class="ratio-muted">Assembler 1 uses 0.5× base crafting speed, no module slots or beacon effects, and cannot craft fluid recipes.</p>':'')+advanced+
     '<p class="ratio-muted">'+escape(rec.rationale)+'</p><button type="button" data-fcc-profile-jump>Edit machine profile →</button></div></details>';
  const tableRows=result.entries.map(x=>
     '<tr><td><span class="ratio-cell-item">'+itemGlyph(x.key,30)+'<strong>'+escape(x.name)+'</strong></span><div class="ratio-muted">'+machineName(x.kind)+'</div></td>'+
@@ -334,6 +336,8 @@ function renderCard(card){
  card.dataset.fccPlannerWorld=planet.toLowerCase();
  try{
   syncRate();
+  const issue=root.NauvisEffects.assemblerOneIssue(recipes,state,contexts);
+  if(issue){state.machine=.75;tierNotice=issue+' Assembler 2 selected for this plan.';syncRate();}
   const result=analyzeRecipeRatios(recipes,state,contexts);
   const compareOpen=target.querySelector('[data-upgrade-comparison]')?.open||false,settingsOpen=target.querySelector('[data-ratio-settings]')?.open||false,technicalOpen=target.querySelector('[data-ratio-legacy-table]')?.open||false;
   target.innerHTML=buildView(result,card);
@@ -395,7 +399,7 @@ function renderCard(card){
     try{root.NauvisEffects.settings(state)}catch(err){state[kind]=prev;const error=target.querySelector('[data-ratio-error]');if(error){error.textContent=err.message;error.hidden=false}event.target.value=String(prev);return}
     if(kind==='machine'&&state.preset!=='custom')state.rate=recommendation()[state.preset];
    }
-   try{syncRate();renderAll();}catch(err){Object.assign(state,before);event.target.value=String(prev);errorText(err);}
+   try{syncRate();if(kind==='machine'){const issue=root.NauvisEffects.assemblerOneIssue(recipes,state,contexts);if(issue)throw Error(issue);}tierNotice='';renderAll();}catch(err){Object.assign(state,before);event.target.value=String(prev);errorText(err);}
   }));
   target.querySelector('[data-ratio-lane-panel]')?.addEventListener('toggle',e=>{laneOpen=e.target.open});
   target.querySelector('[data-ratio-lane-array]')?.addEventListener('change',e=>{laneArray=e.target.value;laneOpen=true;renderAll()});
@@ -417,7 +421,7 @@ function renderCard(card){
     if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>classic.scrollIntoView({behavior:'smooth',block:'start'}));
    }
   });
-  const note=document.createElement('p');note.className='ratio-error';note.dataset.ratioError='';note.hidden=true;note.setAttribute('role','alert');target.prepend(note);
+  const note=document.createElement('p');note.className='ratio-error';note.dataset.ratioError='';note.hidden=!tierNotice;note.textContent=tierNotice;note.setAttribute('role','alert');target.prepend(note);
  }catch(err){
   target.innerHTML='<p class="ratio-error">'+escape(err.message||'Recipe ratios unavailable')+'</p>';
  }

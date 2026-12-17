@@ -102,7 +102,7 @@ test('invalid IDs, unsupported machines, and unreasonable input fail validation'
  assert.throws(()=>run('advanced-circuit',25001));
  assert.throws(()=>run('advanced-circuit',-1));
  assert.throws(()=>run('advanced-circuit',90,2));
- assert.throws(()=>run('advanced-circuit',90,.5));
+ assert.throws(()=>run('processing-unit',90,.5),/fluid-capable assembler/);
  assert.throws(()=>analyzeRecipeRatios(R,{id:'advanced-circuit',rate:30,machine:.75,belt:9999,source:'bus'},ctx));
 });
 test('recipe ratio panels exist on existing workspaces without a sixth tab',()=>{
@@ -110,8 +110,8 @@ test('recipe ratio panels exist on existing workspaces without a sixth tab',()=>
  assert.equal((html.match(/<details[^>]*data-ratio-explorer="/g)||[]).length,3);
  assert.equal((html.match(/<button data-view=/g)||[]).length,0);
  assert.equal((html.match(/<button[^>]*data-focus-view="(?:build|factory|log)"/g)||[]).length,3);
- assert.match(html,/href="\.\/recipe-ratios\.css\?v=1\.1\.44"/);
- assert.match(html,/src="\.\/recipe-ratios\.js\?v=1\.1\.44" defer/);
+ assert.match(html,/href="\.\/recipe-ratios\.css\?v=1\.1\.45"/);
+ assert.match(html,/src="\.\/recipe-ratios\.js\?v=1\.1\.45" defer/);
 });
 test('send is an explicit hypothetical Build Next update, never a machine inventory write',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','recipe-ratios.js'),'utf8');
@@ -161,4 +161,16 @@ test('upgrade comparison uses equal machine counts and real module / beacon math
  assert.deepEqual(upgradeComparison('iron-plate',['Iron plate',3.2,1,'furnace',{}],{},20),[]);
  assert.throws(()=>upgradeComparison('electronic-circuit',recipe,{},0));
  assert.deepEqual(recipeMatches(['electronic-circuit'],{'electronic-circuit':recipe},'all','green circuits'),['electronic-circuit']);
+});
+
+test('early-game assembler 1 fills two red gear belts with 60 machines',()=>{
+ const r=run('iron-gear-wheel',3600,.5,'bus',1800);
+ assert.equal(r.entries.length,1);assert.equal(r.entries[0].perMachine,60);assert.equal(r.entries[0].count,60);
+ assert.equal(r.entries[0].moduleSlots,0);assert.equal(r.outputStream.belts,2);
+ assert.equal(r.external.find(x=>x.key==='iron-plate').needed,7200);assert.equal(r.external.find(x=>x.key==='iron-plate').belts,4);
+ const boosted=analyzeRecipeRatios(R,{id:'iron-gear-wheel',rate:3600,machine:.5,source:'bus',belt:1800,moduleType:'speed3',moduleCount:4,beaconSpeed:300},ctx);
+ assert.equal(boosted.entries[0].count,60);assert.equal(boosted.entries[0].moduleApplied,0);assert.equal(boosted.entries[0].beaconSpeed,0);
+ assert.equal(run('advanced-circuit',90,.5).entries.at(-1).perMachine,5);
+ assert.throws(()=>run('utility-science-pack',30,.5,'bus'),/fluid-capable assembler/);
+ assert.equal(run('plastic-bar',120,.5).entries.at(-1).perMachine,120);
 });
