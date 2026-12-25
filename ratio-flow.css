@@ -416,6 +416,13 @@ body[data-sensory-motion="off"] .ratio-flow-auto .ratio-flow-final::before{anima
 .flow-tier-evidence .flow-tier-scenario{padding:4px 3px}
 .flow-tier-evidence .flow-tier-scenario[data-current]{border-color:var(--scenario-color);background:#244258}
 .flow-tier-evidence .flow-tier-scenario small{color:#c6dce9;font-size:10px}
+.flow-tier-evidence .flow-tier-scenario b,.flow-tier-evidence .flow-tier-scenario small{white-space:nowrap;letter-spacing:0}
+.flow-inspector-lanes .ratio-flow-connection{overflow-wrap:normal}
+.ratio-flow-selection>.flow-capacity-switch{margin-top:7px}
+.flow-inspector-feed{display:flex;flex-wrap:wrap;gap:2px 8px;margin-top:5px;color:#b9d4e1;font-size:11px}
+.flow-inspector-feed strong{color:#deedf5;font-weight:650}
+@media(max-width:700px){.ratio-flow-detail-lanes.flow-inspector-lanes{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:380px){.flow-resource-main .flow-tier-evidence{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .fcc-planner-tabs[hidden],.common-tabs[hidden]{display:none!important}
 .fcc-plan-quick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:5px;align-items:end;margin:4px 0}
 .fcc-plan-quick select,.fcc-plan-quick button{min-height:32px;width:100%;min-width:0;padding:4px 6px;font-size:12px}

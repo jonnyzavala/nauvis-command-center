@@ -18,7 +18,7 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   let w=prep(await loading);
   assert(sawCurtain,'First paint hides app shell while intro script is still loading');
   w.localStorage.setItem('nauvis-focus-mode-v1','full');
-  w=await load('&nauvis-update=1.1.47');
+  w=await load('&nauvis-update=1.1.48');
   assert(w.document.body.dataset.appMode==='focus'&&w.document.querySelector('#build.active')&&!w.document.querySelector('#balance.active'),'Old full-mode preference cannot restore old startup page');
   assert(!w.NauvisIntro.active()&&!w.document.documentElement.hasAttribute('data-intro-boot'),'Update navigation skips intro and leaves no curtain');prep(w);
   w=await load('&recover=1');
@@ -65,8 +65,9 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   assert(!w.document.querySelector('#build [data-ratio-legacy-table]').open&&!w.document.querySelector('#build [data-ratio-settings]').open,'Technical reference and settings start collapsed');
   assert(w.getComputedStyle(w.document.querySelector('#buildClassic')).display==='none','Legacy calculator hidden in Focus mode');
   assert(w.document.querySelector(beltRoot+' [data-flow-display]').compareDocumentPosition(w.document.querySelector('#build [data-ratio-settings]'))&w.Node.DOCUMENT_POSITION_FOLLOWING,'Production diagram comes before optional settings');
-  const beltToggle=w.document.querySelector(beltRoot+' [data-flow-belt-toggle]');
-  if(!beltToggle.checked)beltToggle.click();
+  assert(!w.document.querySelector(beltRoot+' [data-flow-belt-toggle]'),'Planner routing has no separate switch');
+  await new Promise(r=>w.requestAnimationFrame(()=>w.requestAnimationFrame(r)));
+  assert(w.document.querySelector(beltRoot+' [data-blueprint-belt]'),'Planner draws physical belts by default');
   assert(!w.document.querySelector(beltRoot+' [data-flow-belt-allocation]').hidden,'Capacity controls appear below flowchart');
   assert(w.document.querySelector(beltRoot+' [data-flow-display]').compareDocumentPosition(w.document.querySelector(beltRoot+' [data-flow-belt-tier]'))&w.Node.DOCUMENT_POSITION_FOLLOWING,'Tier slider follows graph');
   assert(w.document.querySelector(beltRoot+' [data-flow-display]').compareDocumentPosition(w.document.querySelector(beltRoot+' .flow-machine-grid'))&w.Node.DOCUMENT_POSITION_FOLLOWING,'Machine review follows the graph');
@@ -75,6 +76,12 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   const assigned=()=>beltCard().querySelector('[data-flow-assigned]').textContent;
   set(w,beltRoot+' [data-flow-belt-tier]','0','input');
   assert(beltCard().dataset.capacityStatus!=='starving','Unedited belt assignments fit when changing tiers');
+  const firstFeed=beltCard().dataset.flowResource;
+  set(w,beltRoot+' [data-flow-belt-count]','2','input');
+  await new Promise(r=>w.requestAnimationFrame(()=>w.requestAnimationFrame(r)));
+  const pair=[...w.document.querySelectorAll(beltRoot+' [data-flow-transport-count="2"]')].find(node=>node.dataset.flowTransportSource===firstFeed);
+  const sourceId=firstFeed.slice(firstFeed.indexOf(':')+1);
+  assert(pair?.querySelectorAll('[data-blueprint-belt]').length===2&&pair.firstElementChild.getAttribute('stroke')===w.NauvisIcons.color(sourceId),'Two belts draw two resource-colored lines');
   set(w,beltRoot+' [data-flow-belt-count]','0','input');
   assert(beltCard().dataset.capacityStatus==='starving'&&assigned()==='0','Zero belts starve positive demand');
   set(w,beltRoot+' [data-flow-belt-tier]','1','input');
@@ -85,9 +92,13 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   assert(w.document.querySelector(beltRoot+' [data-flow-machine-led][data-status="shortage"]'),'The first affected block has a direct-shortage LED');
   assert(beltCard().querySelectorAll('[data-flow-tier-evidence] [data-tier]').length===4,'Belt tiers compare together without changing the plan');
   assert(w.document.querySelector(beltRoot+' .flow-output-track').dataset.capacityStatus==='starving','Installed bottleneck lowers estimated output');
+  click(w,beltRoot+' [data-flow-node="m:advanced-circuit"]');
+  const fixedRoutes=w.document.querySelector(beltRoot+' .ratio-flow-svg').innerHTML;
   click(w,beltRoot+' [data-flow-capacity-view="ratios"]');
-  assert(w.document.querySelector(beltRoot+' [data-flow-belt-allocation]').hidden&&beltToggle.checked,'Ratios hides belt allocation and preserves routing');
+  assert(w.document.querySelector(beltRoot+' [data-flow-capacity-view="ratios"]').getAttribute('aria-pressed')==='true'&&!w.document.querySelector(beltRoot+' [data-flow-belt-allocation]').hidden,'Machine ratios affect only the inspected block');
+  assert(w.document.querySelector(beltRoot+' .ratio-flow-svg').innerHTML===fixedRoutes,'Inspector mode leaves belt paths untouched');
   click(w,beltRoot+' [data-flow-capacity-view="belts"]');
+  click(w,beltRoot+' [data-flow-node="m:advanced-circuit"]');
   click(w,beltRoot+' [data-flow-belt-reset]');
   assert(beltCard().dataset.capacityStatus!=='starving','Sizing to demand removes capacity shortage');
   assert(JSON.stringify(snap(w))===initial,'Belt capacity tests do not mutate factory data');
@@ -284,7 +295,7 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   click(w,'[data-project-visit]');assert(w.document.body.dataset.workspace==='build'&&w.NauvisFocus.getMode()==='focus','Open project returns to blueprint without opening logistics');w.activateWorkspace('factory');
   w.activateWorkspace('build');
   assert(!w.document.querySelector('[data-ratio-focus-flow],.focus-check-material,#focusQuickSplit,#plannerQuickCheck'),'No standalone checker or obsolete links remain');
-  assert(w.document.querySelector('#build [data-flow-belt-toggle]'),'Blueprint belt controls remain');
+  assert(w.document.querySelector('#build [data-flow-belt-tier]'),'Blueprint belt sizing remains');
   assert(JSON.stringify(snap(w))===beforeFocus,'Planner preserves actual inventory and projects');
   // Simulate a nonzero iOS safe-area inset.
   w.NauvisFocus.setMode('focus');w.activateWorkspace('build');
