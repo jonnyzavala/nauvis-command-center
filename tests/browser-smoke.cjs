@@ -18,7 +18,7 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   let w=prep(await loading);
   assert(sawCurtain,'First paint hides app shell while intro script is still loading');
   w.localStorage.setItem('nauvis-focus-mode-v1','full');
-  w=await load('&nauvis-update=1.1.45');
+  w=await load('&nauvis-update=1.1.46');
   assert(w.document.body.dataset.appMode==='focus'&&w.document.querySelector('#build.active')&&!w.document.querySelector('#balance.active'),'Old full-mode preference cannot restore old startup page');
   assert(!w.NauvisIntro.active()&&!w.document.documentElement.hasAttribute('data-intro-boot'),'Update navigation skips intro and leaves no curtain');prep(w);
   w=await load('&recover=1');
@@ -78,6 +78,12 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   assert(assigned()===initialBelts,'Tier slider preserves assigned belt count');
   set(w,beltRoot+' [data-flow-belt-count]','0','input');
   assert(beltCard().dataset.capacityStatus==='starving'&&assigned()==='0','Zero belts starve positive demand');
+  await new Promise(r=>w.requestAnimationFrame(()=>w.requestAnimationFrame(r)));
+  assert(w.document.querySelector(beltRoot+' [data-flow-edge-capacity="starving"]'),'Belt shortage appears on the existing connection');
+  assert(w.document.querySelector(beltRoot+' .flow-output-track').dataset.capacityStatus==='starving','Installed bottleneck lowers estimated output');
+  click(w,beltRoot+' [data-flow-capacity-view="ratios"]');
+  assert(w.document.querySelector(beltRoot+' [data-flow-belt-allocation]').hidden&&beltToggle.checked,'Ratios hides belt allocation and preserves routing');
+  click(w,beltRoot+' [data-flow-capacity-view="belts"]');
   click(w,beltRoot+' [data-flow-belt-reset]');
   assert(beltCard().dataset.capacityStatus!=='starving','Sizing to demand removes capacity shortage');
   assert(JSON.stringify(snap(w))===initial,'Belt capacity tests do not mutate factory data');
@@ -103,6 +109,7 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   await new Promise(r=>setTimeout(r,50));
   assert(JSON.stringify(snap(w))===beforeExport,'PNG export never mutates factory or project state');
   assert(!w.document.querySelector(savedRoot+' [data-flow-belt-toggle]').checked,'Construction starts with normal progress flow');
+  assert(!w.document.querySelector(savedRoot+' [data-flow-capacity-view]'),'Planner capacity controls stay out of Construction');
   click(w,savedRoot+' [data-flow-belt-toggle]');
   assert(w.document.querySelector(savedRoot+' [data-flow-belt-tier-label]').textContent.includes('BLUE'),'Construction reads saved tier');
   assert(w.document.querySelector(savedRoot+' [data-flow-assigned]').textContent==='0'&&w.document.querySelector(savedRoot+' .flow-belt-resource').dataset.capacityStatus==='starving','Zero assignment and shortage preserved');
