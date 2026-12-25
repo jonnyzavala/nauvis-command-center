@@ -1116,7 +1116,7 @@ allOrder.push(...["accumulator","active-provider-chest","arithmetic-combinator",
 const gkey='nauvis-guide-v05',fkey='nauvis-command-center-v01';
 const oldGKey='nauvis-guide-v04';
 const load=(k)=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
-const guide={goal:'advanced-circuit',rate:90,machine:.75,source:'bus',belt:1800,...(load(oldGKey)||{}),...(load(gkey)||{})};
+const guide={goal:'advanced-circuit',rate:90,machine:.75,source:'bus',belt:900,...(load(oldGKey)||{}),...(load(gkey)||{})};
 if(!R[guide.goal])guide.goal='advanced-circuit';if(!Number.isFinite(guide.rate)||guide.rate<0)guide.rate=90;
 const fd={redBlocks:4,blueMachines:8,greenBus:4,ldsMachines:16,purpleSPM:30,yellowSPM:30,redReserve:90,blueReserve:12,ldsReserve:12,copperBelts:4,ironBelts:4,plasticPlants:4,checked:{},projects:[],journal:[]};
 const blankDistrict=Object.fromEntries(Object.entries(fd).map(([key,value])=>[key,typeof value==='number'?0:value]));
