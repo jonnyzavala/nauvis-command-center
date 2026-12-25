@@ -1,0 +1,27 @@
+name: Check iPhone wrapper
+
+on:
+  pull_request:
+    paths: ["ios/**", ".github/workflows/ios-wrapper.yml"]
+  push:
+    branches: [main]
+    paths: ["ios/**", ".github/workflows/ios-wrapper.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulator-build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test construction haptic event handling
+        run: node --test ios/tests/*.test.cjs
+      - name: Build unsigned iPhone simulator app
+        run: xcodebuild -project ios/CommandCenter.xcodeproj -target CommandCenter -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
+      - name: Verify bundled bridge and Settings preference
+        run: |
+          app=ios/build/Debug-iphonesimulator/CommandCenter.app
+          test -f "$app/ConstructionHaptics.js"
+          test -f "$app/Settings.bundle/Root.plist"
