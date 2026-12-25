@@ -582,9 +582,8 @@ function mount(target,result,cardKey,options={}){
  if(!savedPlan)root.NauvisRatioFlow.beltAllocationByCard.set(allocationKey,allocation);
  const machineReview='<div class="flow-machine-review"><div class="flow-machine-grid">'+graph.nodes.filter(n=>n.type==='machine').map(n=>'<div class="flow-machine-chip" data-flow-review="'+escapeHTML(n.key)+'"'+(n.built!==undefined?' data-built-state="'+(n.built>=n.count?'done':n.built>0?'partial':'waiting')+'"':'')+' style="--node-color:'+nodeColor(n)+'">'+itemGlyph(n.recipe,27)+'<strong>'+(n.built!==undefined?formatted(n.built)+'/':'')+formatted(n.count)+'</strong><span>'+escapeHTML(n.label)+'</span></div>').join('')+'</div></div>';
  holder.innerHTML=
-  '<div class="ratio-flow-top"><h3>Production flow</h3>'+
+  '<div class="ratio-flow-top">'+(planner?'<div class="flow-output-coverage"><h3>Production flow</h3><div><strong data-flow-achievable></strong> <small>estimated</small></div><div class="flow-output-track" role="progressbar" aria-label="Estimated output target coverage" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>':'<h3>Production flow</h3>')+
   '<div class="ratio-flow-total">'+result.roundedTotal+'<small>machines total</small></div></div>'+
-  (planner?'<div class="flow-output-coverage"><div><strong data-flow-achievable></strong><small>Estimated output</small></div><div class="flow-output-track" role="progressbar" aria-label="Output target coverage" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>':'')+
   (options.progress?machineReview:'')+
   '<div class="ratio-flow-controls"><div class="ratio-flow-options" data-flow-options>'+
   '<label class="ratio-flow-input-toggle"><input data-flow-input-toggle type="checkbox"'+(inputVisible?' checked':'')+'><span>Inputs</span></label>'+
