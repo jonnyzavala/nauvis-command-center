@@ -22,7 +22,26 @@ const fromSet=name=>{
 };
 const ctx={stopBus:fromSet('STOP_BUS'),stopRaw:fromSet('STOP_RAW'),fluids:fromSet('FLUID'),names:{}};
 const {analyzeRecipeRatios}=require('../recipe-ratios.js');
-const {buildFlowGraph}=require('../ratio-flow.js');
+const {buildFlowGraph,flowCapacity}=require('../ratio-flow.js');
+test('fixed four-belt footprint limits the final output until the belt tier is upgraded',()=>{
+ const result={id:'blue',rate:180,entries:[
+  {key:'cable',count:36,perMachine:300,ingredients:[]},
+  {key:'green',count:24,perMachine:150,ingredients:[{id:'cable',needed:10800}]},
+  {key:'blue',count:24,perMachine:7.5,ingredients:[{id:'green',needed:3600}]}
+ ],external:[]};
+ const graph=buildFlowGraph(result),assigned=new Map([['m:cable',4]]);
+ assert.equal(flowCapacity(graph,result,'red',assigned).achievable,120);
+ assert.equal(flowCapacity(graph,result,'blue',assigned).achievable,180);
+ assert.equal(flowCapacity(graph,result,'red',new Map()).achievable,180);
+});
+test('a limited shared feed is allocated once across branches and reused supply is additive',()=>{
+ const result={id:'final',rate:10,reused:[{key:'part',rate:5}],entries:[
+  {key:'part',count:1,perMachine:10,ingredients:[]},
+  {key:'sub',count:2,perMachine:5,ingredients:[{id:'part',needed:10}]},
+  {key:'final',count:2,perMachine:5,ingredients:[{id:'part',needed:10},{id:'sub',needed:10}]}
+ ],external:[]};
+ assert.ok(Math.abs(flowCapacity(buildFlowGraph(result),result,'red',new Map()).achievable-7.5)<1e-9);
+});
 const calc=(id='advanced-circuit',rate=90,source='bus')=>analyzeRecipeRatios(
  recipes,{id,rate,machine:.75,source,belt:900},ctx
 );
@@ -97,10 +116,10 @@ test('layout stays inside explorer and switches to vertical diagram on iPhone',(
  assert.match(style,/\.ratio-flow-node-label strong\{font-size:11px\}/);
 });
 test('version and offline caching include the visual graph without editing cloud sync',()=>{
- assert.match(html,/Factorio Command Center v1\.1\.45/);
- assert.match(html,/href="\.\/ratio-flow\.css\?v=1\.1\.45"/);
- assert.match(html,/src="\.\/ratio-flow\.js\?v=1\.1\.45" defer/);
- assert.match(worker,/nauvis-shell-v10145/);
+ assert.match(html,/Factorio Command Center v1\.1\.46/);
+ assert.match(html,/href="\.\/ratio-flow\.css\?v=1\.1\.46"/);
+ assert.match(html,/src="\.\/ratio-flow\.js\?v=1\.1\.46" defer/);
+ assert.match(worker,/nauvis-shell-v10146/);
  assert.match(worker,/ratio-flow\.css/);
  assert.match(worker,/ratio-flow\.js/);
  assert.match(html,/sync\/cloud-sync\.js/);

@@ -405,6 +405,72 @@ function beltCapacityStatus(rate,tier,count){
  return {demand,required:required.count,assigned,capacity,delta,utilization:capacity?demand/capacity*100:null,status};
 }
 function capacityLabel(status){return {starving:'Starving',meeting:'Meeting demand',excess:'Excess capacity'}[status]}
+function flowCapacity(graph,result,tier,allocation){
+ const machines=new Map(result.entries.map(row=>['m:'+row.key,row]));
+ const outgoing=new Map(),incoming=new Map(),checks=new Map();
+ for(const edge of graph.edges){
+  if(!outgoing.has(edge.from))outgoing.set(edge.from,[]);
+  if(!incoming.has(edge.to))incoming.set(edge.to,[]);
+  outgoing.get(edge.from).push(edge);
+  incoming.get(edge.to).push(edge);
+ }
+ const local=new Map();
+ for(const [key,edges] of outgoing){
+  const demand=edges.reduce((sum,edge)=>sum+edge.rate,0);
+  const row=machines.get(key),machine=row&&Number.isFinite(row.perMachine)?row.count*row.perMachine/demand:null;
+  const assigned=allocation.get(key)??beltRequirement(demand,tier).count;
+  const belt=edges[0].fluid?null:beltCapacityStatus(demand,tier,assigned);
+  local.set(key,{machine,belt:belt?belt.capacity/demand:null});
+  for(const edge of edges)checks.set(edgeKey(edge),{machine,belt:belt?{...belt,demand}:null});
+ }
+ const delivery=new Map(),outputKey='m:'+result.id;
+ for(const node of graph.columns.flat()){
+  const itemSupply=new Map();
+  for(const edge of incoming.get(node.key)||[]){
+   const input=local.get(edge.from);
+   const upstream=Math.min(delivery.get(edge.from)??1,input?.machine??1,input?.belt??1);
+   const item=itemSupply.get(edge.item)||{supply:0,demand:0};
+   item.supply+=edge.rate*upstream;item.demand+=edge.rate;itemSupply.set(edge.item,item);
+  }
+  delivery.set(node.key,Math.min(1,...Array.from(itemSupply.values(),item=>item.supply/item.demand)));
+ }
+ return {checks,achievable:result.rate*(delivery.get(outputKey)??1)};
+}
+function capacityRatioStatus(ratio){return ratio<1-1e-8?'starving':ratio>1+1e-8?'excess':'meeting'}
+function capacityBadge(path,check,view,nodeByKey,scale,occupied,boxes){
+ const belt=view==='belts',count=belt?check?.belt?.assigned:null;
+ const ratio=belt?(check?.belt?check.belt.capacity/check.belt.demand:null):check?.machine;
+ if(ratio==null)return '';
+ const status=capacityRatioStatus(ratio),pct=Math.round(ratio*100),alert=status==='starving';
+ const size=1/scale,width=(alert?86:14)*size,height=14*size;
+ const segments=path.points.slice(1).map((b,i)=>{
+  const a=path.points[i];return {a,b,length:Math.hypot(b.x-a.x,b.y-a.y)};
+ }).sort((a,b)=>b.length-a.length);
+ const conflicts=(x,y,w,h)=>[...boxes,...occupied].some(b=>x-w/2-2*size<b.x+b.w&&x+w/2+2*size>b.x&&y-h/2-2*size<b.y+b.h&&y+h/2+2*size>b.y);
+ let point=null,full=alert;
+ for(const attempt of (alert?[width,14*size]:[width])){
+  for(const {a,b,length} of segments){
+   if(length<8*size)continue;
+   for(const t of [.5,.37,.63]){
+    const x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;
+    const offset=attempt>14*size?(a.y===b.y?{x,y:y-10*size}:{x:x+49*size,y}):{x,y};
+    if(!conflicts(offset.x,offset.y,attempt,height)){point={...offset,w:attempt,anchorX:x,anchorY:y};break}
+   }
+   if(point)break;
+  }
+  if(point){full=attempt>14*size;break}
+ }
+ if(!point)return '';
+ const {x,y,w,anchorX,anchorY}=point;
+ occupied.push({x:x-w/2,y:y-height/2,w,h:height});
+ const glyph=alert?'!':status==='meeting'?'=':'+';
+ const label=belt?count+' belts · ':'';
+ const title=nodeByKey.get(path.edge.from)?.label+' → '+nodeByKey.get(path.edge.to)?.label+' · '+label+capacityLabel(status)+' · '+pct+'% of demand';
+ return '<g class="flow-capacity-badge" data-flow-edge-capacity="'+status+'"><title>'+escapeHTML(title)+'</title>'+
+  (full?'<path d="M'+anchorX+' '+anchorY+' L'+x+' '+y+'" />':'')+
+  '<rect x="'+(x-w/2)+'" y="'+(y-height/2)+'" width="'+w+'" height="'+height+'" rx="'+(5*size)+'"/>'+
+  '<text x="'+x+'" y="'+y+'" dy=".35em" font-size="'+11*size+'" text-anchor="middle">'+(full?'Starved · '+pct+'%':glyph)+'</text></g>';
+}
 // Freeze the Planner's transport choices without changing production math.
 function makeBeltPlan(result,tier,allocation={}){
  const selected=Object.keys(BELT_CAPACITY).includes(tier)?tier:Object.keys(BELT_CAPACITY).find(k=>BELT_CAPACITY[k]===result.belt)||'red';
@@ -443,7 +509,7 @@ function feederLines(count,tier,a,b,capacity){
  return '<div class="physical-feeder"><div class="physical-feeder-label"><b>'+count+' × '+escapeHTML(tier)+' belt'+(count===1?'':'s')+'</b><span>'+desc+'</span></div>'+beltLines(count,tier)+'<small>'+formatted(count*capacity)+'/min physical capacity · '+(mixed?'shared ingredients':half?'one lane used':'both lanes')+'</small></div>';
 }
 
-if(typeof module==='object'&&module.exports)module.exports={incomingLogistics,makeBeltPlan,beltCapacityStatus,solidTotals,beltRequirement,downstreamRate,parallelPoints,beltLines,feederLines,buildFlowGraph,routeLayout,baseRouteLayout,routingScore,fitLayout,chooseFlowLayout,flipFlowLayout,flowViewportMetrics,mergeRoutes,roundedPath,focusGraph,focusBundle,toggleSelection,focusTone};
+if(typeof module==='object'&&module.exports)module.exports={incomingLogistics,makeBeltPlan,beltCapacityStatus,flowCapacity,solidTotals,beltRequirement,downstreamRate,parallelPoints,beltLines,feederLines,buildFlowGraph,routeLayout,baseRouteLayout,routingScore,fitLayout,chooseFlowLayout,flipFlowLayout,flowViewportMetrics,mergeRoutes,roundedPath,focusGraph,focusBundle,toggleSelection,focusTone};
 if(typeof document==='undefined')return;
 const browserViews=new Map();
 function nodeColor(node){
@@ -505,7 +571,9 @@ function mount(target,result,cardKey,options={}){
  older?.cleanup?.();
  const inputVisible=root.NauvisRatioFlow?.inputByCard?.get(cardKey)??true;
  const upstream=root.NauvisRatioFlow?.upstreamByCard?.get(cardKey)??false;
+ const planner=!options.progress;
  const beltMode=root.NauvisRatioFlow.beltModeByCard.get(cardKey)??false;
+ const capacityView=root.NauvisRatioFlow.capacityViewByCard.get(cardKey)||'belts';
  const savedPlan=options.progress?makeBeltPlan(result,options.beltPlan?.tier,options.beltPlan?.counts):null;
  const tierList=Object.keys(BELT_CAPACITY),beltTier=savedPlan?.tier||root.NauvisRatioFlow.beltTierByCard.get(cardKey)||tierList.find(k=>BELT_CAPACITY[k]===result.belt)||'red';
  const totals=solidTotals(graph);
@@ -514,18 +582,20 @@ function mount(target,result,cardKey,options={}){
  if(!savedPlan)root.NauvisRatioFlow.beltAllocationByCard.set(allocationKey,allocation);
  const machineReview='<div class="flow-machine-review"><div class="flow-machine-grid">'+graph.nodes.filter(n=>n.type==='machine').map(n=>'<div class="flow-machine-chip" data-flow-review="'+escapeHTML(n.key)+'"'+(n.built!==undefined?' data-built-state="'+(n.built>=n.count?'done':n.built>0?'partial':'waiting')+'"':'')+' style="--node-color:'+nodeColor(n)+'">'+itemGlyph(n.recipe,27)+'<strong>'+(n.built!==undefined?formatted(n.built)+'/':'')+formatted(n.count)+'</strong><span>'+escapeHTML(n.label)+'</span></div>').join('')+'</div></div>';
  holder.innerHTML=
-  '<div class="ratio-flow-top"><h3>Production flow</h3>'+
+  '<div class="ratio-flow-top">'+(planner?'<div class="flow-output-coverage"><h3>Production flow</h3><div><strong data-flow-achievable></strong> <small>estimated</small></div><div class="flow-output-track" role="progressbar" aria-label="Estimated output target coverage" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>':'<h3>Production flow</h3>')+
   '<div class="ratio-flow-total">'+result.roundedTotal+'<small>machines total</small></div></div>'+
   (options.progress?machineReview:'')+
   '<div class="ratio-flow-controls"><div class="ratio-flow-options" data-flow-options>'+
   '<label class="ratio-flow-input-toggle"><input data-flow-input-toggle type="checkbox"'+(inputVisible?' checked':'')+'><span>Inputs</span></label>'+
-  '<label class="ratio-flow-input-toggle"><input data-flow-upstream-toggle type="checkbox"'+(upstream?' checked':'')+'><span>Upstream tree</span></label><label class="ratio-flow-input-toggle"><input data-flow-belt-toggle type="checkbox"'+(beltMode?' checked':'')+'><span>Show belts</span></label></div></div>'+
+  '<label class="ratio-flow-input-toggle"><input data-flow-upstream-toggle type="checkbox"'+(upstream?' checked':'')+'><span>Upstream tree</span></label>'+
+  (planner?'<div class="flow-capacity-switch" role="group" aria-label="Connection indicators"><button type="button" data-flow-capacity-view="belts" aria-pressed="'+(capacityView==='belts')+'">Belts</button><button type="button" data-flow-capacity-view="ratios" aria-pressed="'+(capacityView==='ratios')+'">Ratios</button></div>':'')+
+  '<label class="ratio-flow-input-toggle"><input data-flow-belt-toggle type="checkbox"'+(beltMode?' checked':'')+'><span>'+(planner?'Show routing':'Show belts')+'</span></label></div></div>'+
   '<div data-flow-display></div>'+(!options.progress?'<details class="fcc-machine-breakdown"><summary>Machine breakdown · '+result.roundedTotal+' machines</summary>'+machineReview+'</details>':'')+
   '<section class="flow-belt-allocation" data-flow-belt-allocation hidden><div class="flow-belt-controls flow-belt-slider" data-flow-belt-controls><label>Belt tier <strong data-flow-belt-tier-label></strong><input type="range" min="0" max="3" step="1" value="'+tierList.indexOf(beltTier)+'" data-flow-belt-tier aria-label="Belt tier"></label><div class="flow-belt-tier-labels"><span>Yellow</span><span>Red</span><span>Blue</span><span>Green</span></div><button type="button" class="flow-capacity-reset" data-flow-belt-reset>Fit belts to demand</button></div><div data-flow-belt-summary></div></section>';
  const display=holder.querySelector('[data-flow-display]');
  const checkbox=holder.querySelector('[data-flow-input-toggle]');
  const upstreamToggle=holder.querySelector('[data-flow-upstream-toggle]');
- const state={graph,display,holder,result,cardKey,logistics,inputVisible,upstream,beltMode,beltTier,totals,allocation,direction:root.NauvisRatioFlow.directionByCard.get(cardKey)||'auto',selected:older?.result?.id===result.id?(older.selected||null):null,observer:null,
+ const state={graph,display,holder,result,cardKey,logistics,inputVisible,upstream,planner,capacityView,beltMode,beltTier,totals,allocation,direction:root.NauvisRatioFlow.directionByCard.get(cardKey)||'auto',selected:older?.result?.id===result.id?(older.selected||null):null,observer:null,
   cancel:null,redraw:null};
  browserViews.set(cardKey,state);
  if(options.progress){holder.classList.add('construction-flow');checkbox.closest('label').hidden=true;upstreamToggle.closest('label').hidden=true;holder.querySelector('[data-flow-belt-tier]').disabled=true;holder.querySelector('[data-flow-belt-reset]').hidden=true;holder.querySelector('[data-flow-belt-toggle]').nextElementSibling.textContent=options.beltPlan?'Show saved logistics':'Show estimated logistics';}
@@ -539,8 +609,18 @@ function mount(target,result,cardKey,options={}){
  }
  const beltToggle=holder.querySelector('[data-flow-belt-toggle]'),slider=holder.querySelector('[data-flow-belt-tier]'),beltControls=holder.querySelector('[data-flow-belt-controls]');
  function updateBeltControls(){
-  beltControls.hidden=!state.beltMode;
-  holder.querySelector('[data-flow-belt-allocation]').hidden=!state.beltMode;
+  const show=planner?state.capacityView==='belts':state.beltMode;
+  beltControls.hidden=!show;
+  holder.querySelector('[data-flow-belt-allocation]').hidden=!show;
+  if(planner){
+   state.capacity=flowCapacity(graph,result,state.beltTier,allocation);
+   const output=holder.querySelector('[data-flow-achievable]'),track=holder.querySelector('.flow-output-track');
+   const coverage=result.rate>0?state.capacity.achievable/result.rate:0;
+   output.textContent=formatted(state.capacity.achievable)+' / '+formatted(result.rate)+' per min';
+   track.dataset.capacityStatus=capacityRatioStatus(coverage);
+   track.style.setProperty('--output-coverage',100*coverage+'%');
+   track.setAttribute('aria-valuenow',String(Math.round(100*coverage)));
+  }
   if(beltControls.hidden)return;
   const tier=state.beltTier,cap=BELT_CAPACITY[tier];
   for(const [key,rate] of totals)if(!allocation.has(key))allocation.set(key,beltRequirement(rate,tier).count);
@@ -558,7 +638,7 @@ function mount(target,result,cardKey,options={}){
     '<div class="project-task-controls project-slider-controls"><label class="project-built-slider"><span class="project-task-counter"><b data-built-preview>'+task.built+'</b><small>/ '+task.planned+' built</small></span><input type="range" min="0" max="'+task.planned+'" step="1" value="'+task.built+'" data-sound-value="'+task.built+'" data-project-logistics-built="'+escapeHTML(options.projectId)+'" data-logistics-key="'+escapeHTML(key)+'" aria-label="Built incoming '+escapeHTML(node.label)+' '+(pipe?'pipe connection':'belts')+'"></label><label class="project-check"><input type="checkbox" data-project-logistics-check="'+escapeHTML(options.projectId)+'" data-logistics-key="'+escapeHTML(key)+'" '+(done?'checked':'')+'> Done</label></div></div>';
    }
    if(options.progress)return '<div class="flow-belt-resource flow-logistics-reference" data-flow-resource="'+escapeHTML(key)+'"><div class="flow-resource-ring" aria-label="Capacity utilization"><b data-flow-util></b></div><div class="flow-resource-main"><b>'+itemGlyph(node.recipe,20)+escapeHTML(node.label)+'<span class="flow-reference-count"><b data-flow-assigned></b> '+(allocation.get(key)===1?'belt':'belts')+'</span></b><small data-flow-rates></small><small data-flow-status></small><input type="range" min="0" step="1" data-flow-belt-count data-flow-material="'+escapeHTML(key)+'" hidden disabled aria-label="Saved belt count for '+escapeHTML(node.label)+'"></div></div>';
-   return '<div class="flow-belt-resource" data-flow-resource="'+escapeHTML(key)+'"><div class="flow-resource-ring" aria-label="Capacity utilization"><b data-flow-util></b></div><div class="flow-resource-main"><b>'+itemGlyph(node.recipe,20)+escapeHTML(node.label)+'</b><small data-flow-rates></small><small data-flow-status></small><label class="flow-resource-slider"><input type="range" min="0" step="1" data-flow-belt-count data-flow-material="'+escapeHTML(key)+'" aria-label="Assigned belts for '+escapeHTML(node.label)+'"><span><b data-flow-assigned></b> belts</span></label></div></div>';
+   return '<div class="flow-belt-resource" data-flow-resource="'+escapeHTML(key)+'"><div class="flow-resource-ring" aria-label="Capacity utilization"><b data-flow-util></b></div><div class="flow-resource-main"><b>'+itemGlyph(node.recipe,20)+escapeHTML(node.label)+'</b><small data-flow-rates></small><small data-flow-status></small><label class="flow-resource-slider"><input type="range" min="0" step="1" data-flow-belt-count data-flow-material="'+escapeHTML(key)+'" aria-label="Assigned belts for '+escapeHTML(node.label)+'"><span><b data-flow-assigned></b> belts</span></label><div class="flow-tier-compare" data-flow-tier-compare hidden></div></div></div>';
   };
   const entries=[...totals];
   if(options.progress)for(const task of logistics.values())if(task.kind==='pipe')entries.push([task.key,task.rate]);
@@ -578,6 +658,15 @@ function mount(target,result,cardKey,options={}){
    el.querySelector('.flow-resource-ring').style.setProperty('--ring-p',Math.min(100,pct??(rate?100:0))+'%');
    el.querySelector('[data-flow-rates]').textContent=task?'Required '+formatted(rate)+'/min · capacity '+formatted(r.capacity)+'/min · '+r.required+' belt'+(r.required===1?'':'s')+' required':formatted(rate)+' / '+formatted(r.capacity)+'/min · '+r.required+' required';
    el.querySelector('[data-flow-status]').textContent=capacityLabel(r.status)+' · '+(r.status==='starving'?formatted(-r.delta)+'/min short':r.status==='excess'?formatted(r.delta)+'/min spare':'Demand matched');
+   const compare=el.querySelector('[data-flow-tier-compare]');
+   if(compare){
+    const upgrade=tierList[tierList.indexOf(tier)+1];
+    compare.hidden=r.status!=='starving'||!upgrade||r.assigned===0;
+    compare.innerHTML=compare.hidden?'':[tier,upgrade].map(next=>{
+     const candidate=beltCapacityStatus(rate,next,r.assigned),coverage=Math.round(100*candidate.capacity/rate);
+     return '<span class="flow-tier-scenario" data-tier="'+next+'" aria-label="'+r.assigned+' '+next+' belts, '+coverage+' percent of demand"><b>'+r.assigned+' '+next+' · '+coverage+'%</b><span class="flow-tier-tracks" aria-hidden="true" style="--scenario-coverage:'+Math.min(100,coverage)+'%">'+ '<i></i>'.repeat(Math.min(12,r.assigned))+'</span></span>';
+    }).join('');
+   }
    if(task)continue;
    el.querySelector('[data-flow-assigned]').textContent=r.assigned;
    const input=el.querySelector('[data-flow-belt-count]');input.max=String(Math.max(4,r.required*2,r.assigned));input.value=String(r.assigned);if(options.progress){input.hidden=true;input.disabled=true;}input.setAttribute('aria-valuetext',r.assigned+' '+tier+' belts');
@@ -591,6 +680,12 @@ function mount(target,result,cardKey,options={}){
   allocation.set(key,Math.max(0,Math.floor(Number(input.value)||0)));refreshCapacity();
  });
  beltToggle.addEventListener('change',()=>{state.beltMode=beltToggle.checked;root.NauvisRatioFlow.beltModeByCard.set(cardKey,state.beltMode);update()});
+ holder.querySelectorAll('[data-flow-capacity-view]').forEach(button=>button.addEventListener('click',()=>{
+  state.capacityView=button.dataset.flowCapacityView;
+  root.NauvisRatioFlow.capacityViewByCard.set(cardKey,state.capacityView);
+  holder.querySelectorAll('[data-flow-capacity-view]').forEach(option=>option.setAttribute('aria-pressed',String(option===button)));
+  refreshCapacity();
+ }));
  slider.addEventListener('input',()=>{state.beltTier=tierList[Number(slider.value)];root.NauvisRatioFlow.beltTierByCard.set(cardKey,state.beltTier);updateBeltControls();state.refreshDetails?.();state.redraw?.()});
  checkbox.addEventListener('change',()=>{
   state.inputVisible=checkbox.checked;
@@ -622,6 +717,7 @@ function drawLayout(state){
   '<div class="ratio-flow-scaled-space"><div class="ratio-flow-canvas" style="--flow-stages:'+nCols+'">'+
   '<svg class="ratio-flow-svg" aria-hidden="true" focusable="false"></svg>'+
   '<div class="ratio-flow-columns">'+stages+'</div></div></div></div>'+
+  (state.planner?'<div class="flow-capacity-legend"><span>! Shortfall</span><span>= Matched</span><span>+ Spare capacity</span><small data-flow-capacity-caption></small></div>':'')+
   '<div class="ratio-flow-selection" aria-live="polite"></div>';
  const canvas=display.querySelector('.ratio-flow-canvas');
  const viewport=display.querySelector('.ratio-flow-viewport');
@@ -653,8 +749,15 @@ function drawLayout(state){
    const other=nodeByKey.get(direction==='in'?edge.from:edge.to);
    const from=direction==='in'?(other?.label||edge.item):node.label;
    const to=direction==='in'?node.label:(other?.label||edge.to);
-   return '<span class="ratio-flow-connection"><b>'+formatted(edge.rate)+'/min'+(state.beltMode&&!edge.fluid?' · '+beltRequirement(edge.rate,state.beltTier).count+' '+state.beltTier+' belt(s) required':'')+'</b> '+escapeHTML(from)+
-     '<span class="ratio-flow-connection-arrow">→ '+escapeHTML(to)+'</span></span>';
+   const checks=state.capacity?.checks.get(edgeKey(edge));
+   const ratio=state.capacityView==='ratios'?checks?.machine:checks?.belt?checks.belt.capacity/checks.belt.demand:null;
+   const capacity=state.planner&&ratio!=null?' · '+Math.round(ratio*100)+'% coverage'+(state.capacityView==='belts'?' · '+checks.belt.assigned+' '+state.beltTier+' assigned':''):'';
+   const producer=result.entries.find(row=>'m:'+row.key===edge.from);
+   const consumer=result.entries.find(row=>'m:'+row.key===edge.to);
+   const machineRatio=state.planner&&state.capacityView==='ratios'&&producer&&consumer&&consumer.needed>0?edge.rate/consumer.needed*consumer.perMachine/producer.perMachine:null;
+   const ratioImage=machineRatio&&machineRatio>0?machineRatioMarkup(machineRatio):'';
+   return '<span class="ratio-flow-connection"><b>'+formatted(edge.rate)+'/min'+(state.beltMode&&!edge.fluid?' · '+beltRequirement(edge.rate,state.beltTier).count+' '+state.beltTier+' belt(s) required':'')+capacity+'</b> '+escapeHTML(from)+
+     '<span class="ratio-flow-connection-arrow">→ '+escapeHTML(to)+'</span>'+ratioImage+'</span>';
   };
   summary.innerHTML='<div class="ratio-flow-detail-top"><span class="ratio-flow-selected-title">'+itemGlyph(node.recipe,27)+escapeHTML(node.label)+'</span>'+
     (node.type==='machine'?'<strong>'+formatted(node.count)+' '+machineNoun(node.kind)+'</strong>':'<strong>'+formatted(node.needed)+'/min supplied</strong>')+'</div>'+
@@ -682,7 +785,9 @@ function drawLayout(state){
   }
   svg.setAttribute('viewBox','0 0 '+layout.width+' '+layout.height);
   svg.setAttribute('width',String(layout.width));svg.setAttribute('height',String(layout.height));
-  const markers=[],paths=[],dots=[];
+  const markers=[],paths=[],dots=[],indicators=[];
+  const caption=display.querySelector('[data-flow-capacity-caption]');
+  if(caption)caption.textContent=state.capacityView==='ratios'?'Rated machine output · external supply assumed':'Installed belt capacity · fluid capacity unmodeled';
   const segments=layout.bundles.flatMap(bundle=>bundle.paths.flatMap(path=>path.points.slice(1).map((b,i)=>({key:bundle.key,a:path.points[i],b}))));
   const pointKey=p=>p.x+','+p.y;
   for(const bundle of layout.bundles){
@@ -698,13 +803,14 @@ function drawLayout(state){
    for(const path of bundle.paths){
     const active=highlight.active.has(path),tone=focusTone(state.selected,active),d=roundedPath(path.points,16,obstacles);
     if(state.beltMode&&!bundle.routes[0].edge.fluid){
-     const rate=downstreamRate(bundle,path),r=beltRequirement(rate,state.beltTier),n=Math.min(r.count,12),tierColor=({yellow:'#e5c35f',red:'#e87572',blue:'#79b5f6',green:'#91d79a'})[state.beltTier];
+     const rate=downstreamRate(bundle,path),r=beltRequirement(rate,state.beltTier),tierColor=({yellow:'#e5c35f',red:'#e87572',blue:'#79b5f6',green:'#91d79a'})[state.beltTier];
      const check=beltCapacityStatus(state.totals.get(bundle.key)||rate,state.beltTier,state.allocation.get(bundle.key)),statusColor=({starving:'#ff8c83',meeting:'#91d79a',excess:'#83caff'})[check.status];
      const isRoot=path.points[0].x===bundle.source.x&&path.points[0].y===bundle.source.y;
-     const markup=Array.from({length:n},(_,i)=>'<path data-blueprint-belt="'+(i+1)+'" d="'+roundedPath(parallelPoints(path.points,(i-(n-1)/2)*4),10,obstacles)+'" fill="none" stroke="'+tierColor+'" stroke-width="2" stroke-linecap="round" opacity="'+(state.selected&&!active?.35:1)+'"/>').join('');
+     const n=Math.min(state.planner?(isRoot||bundle.routes.length===1?check.assigned:Math.min(check.assigned,r.count)):r.count,12);
+     const markup=n===0&&state.planner?'<path class="flow-missing-route" d="'+d+'"/>':Array.from({length:n},(_,i)=>'<path data-blueprint-belt="'+(i+1)+'" d="'+roundedPath(parallelPoints(path.points,(i-(n-1)/2)*4),10,obstacles)+'" fill="none" stroke="'+tierColor+'" stroke-width="2" stroke-linecap="round" opacity="'+(state.selected&&!active?.35:1)+'"/>').join('');
      const seg=path.points.slice(1).map((p,i)=>({a:path.points[i],b:p,len:Math.hypot(p.x-path.points[i].x,p.y-path.points[i].y)})).sort((a,b)=>b.len-a.len)[0];
      const annotation=seg?'<text x="'+(seg.a.x+seg.b.x)/2+'" y="'+((seg.a.y+seg.b.y)/2-8-n*2)+'" text-anchor="middle" font-size="9" font-weight="700" fill="'+(isRoot?statusColor:tierColor)+'" stroke="#152b3b" stroke-width="2.5" paint-order="stroke" opacity="'+(state.selected&&!active?.35:1)+'">'+r.count+' '+state.beltTier+(isRoot?' · '+capacityLabel(check.status):'')+'</text>':'';
-     paths.push({active,markup:markup+annotation});continue;
+     paths.push({active,markup:markup+(state.planner?'':annotation)});continue;
     }
     const dashed=bundle.routes[0].edge.fluid?' stroke-dasharray="6 5" data-fluid-route="true"':'';
     const line='<path class="ratio-link-underlay" d="'+d+'"'+dashed+'/>'+
@@ -720,10 +826,19 @@ function drawLayout(state){
    for(const p of bundle.junctions)dot(p,'junction',3.2);
    dot(bundle.source,'port',3);
    for(const {point:p} of bundle.terminals)dot(p,'port',2.4);
+   if(state.planner)for(const route of bundle.routes){
+    const leaf=bundle.paths.find(path=>path.edge&&edgeKey(path.edge)===edgeKey(route.edge));
+    if(!leaf)continue;
+    const check=state.capacity?.checks.get(edgeKey(route.edge));
+    const ratio=state.capacityView==='ratios'?check?.machine:check?.belt?.capacity/check?.belt?.demand;
+    if(Number.isFinite(ratio))indicators.push({leaf,check,ratio});
+   }
   }
   paths.sort((a,b)=>Number(a.active)-Number(b.active));
   dots.sort((a,b)=>Number(a.active)-Number(b.active));
-  svg.innerHTML='<defs>'+markers.join('')+'</defs>'+paths.map(p=>p.markup).join('')+dots.map(p=>p.markup).join('');
+  const occupied=[];
+  const badges=indicators.sort((a,b)=>a.ratio-b.ratio).map(({leaf,check})=>capacityBadge(leaf,check,state.capacityView,nodeByKey,layout.scale,occupied,layout.boxes)).join('');
+  svg.innerHTML='<defs>'+markers.join('')+'</defs>'+paths.map(p=>p.markup).join('')+dots.map(p=>p.markup).join('')+badges;
 
  }
  let lastDimensions='';
@@ -750,5 +865,13 @@ function drawLayout(state){
   // Do not observe the height of sticky chrome or its animated transforms.
  }
 }
-root.NauvisRatioFlow={chooseFlowLayout,flipFlowLayout,flowViewportMetrics,flowDirectionMarkup,directionByCard:new Map(),incomingLogistics,makeBeltPlan,solidTotals,downstreamRate,parallelPoints,captureBeltPlan,updateProgress,updateLogisticsProgress,celebrateProgress,beltCapacityStatus,beltAllocationByCard:new Map(),beltRequirement,beltLines,feederLines,beltModeByCard:new Map(),beltTierByCard:new Map(),mount,unmount,buildFlowGraph,routeLayout,roundedPath,focusGraph,focusBundle,inputByCard:new Map(),upstreamByCard:new Map()};
+function machineRatioMarkup(ratio){
+ for(let consumers=1;consumers<=12;consumers++){
+  const producers=Math.round(ratio*consumers);
+  if(producers<1||producers>12||Math.abs(producers/consumers-ratio)>1e-8)continue;
+  return '<span class="flow-machine-ratio" role="img" aria-label="'+producers+' upstream machines per '+consumers+' downstream machines"><span>'+('<i></i>'.repeat(producers))+'</span><span aria-hidden="true">→</span><span>'+('<i></i>'.repeat(consumers))+'</span></span>';
+ }
+ return '<small>'+formatted(ratio)+' upstream machines per downstream machine</small>';
+}
+root.NauvisRatioFlow={chooseFlowLayout,flipFlowLayout,flowViewportMetrics,flowDirectionMarkup,directionByCard:new Map(),incomingLogistics,makeBeltPlan,solidTotals,downstreamRate,parallelPoints,captureBeltPlan,updateProgress,updateLogisticsProgress,celebrateProgress,beltCapacityStatus,flowCapacity,capacityViewByCard:new Map(),beltAllocationByCard:new Map(),beltRequirement,beltLines,feederLines,beltModeByCard:new Map(),beltTierByCard:new Map(),mount,unmount,buildFlowGraph,routeLayout,roundedPath,focusGraph,focusBundle,inputByCard:new Map(),upstreamByCard:new Map()};
 })(typeof window==='undefined'?globalThis:window);
