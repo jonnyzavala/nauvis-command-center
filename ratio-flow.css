@@ -398,7 +398,11 @@ body[data-sensory-motion="off"] .ratio-flow-auto .ratio-flow-final::before{anima
 .flow-capacity-legend{display:flex;flex-wrap:wrap;gap:4px 10px;padding:5px 2px;font-size:11px;color:#d2e6f3}
 .flow-capacity-legend span:first-child{color:#ffac9b}
 .flow-capacity-legend span:nth-child(2){color:#a7d7b6}
-.flow-capacity-legend span:nth-child(3){color:#a8c9e5}
+.flow-capacity-legend span:nth-child(3){color:#ffd18a}
+.flow-capacity-legend span::before{content:"";display:inline-block;width:7px;height:7px;background:currentColor;border-radius:50%;margin-inline-end:4px}
+.flow-machine-led{position:absolute;z-index:2;right:7px;bottom:7px;width:11px;height:11px;border:1px solid #142936;border-radius:50%;color:#a7e4b4;background:currentColor;box-shadow:0 0 6px currentColor}
+.flow-machine-led[data-status=shortage]{color:#ff9b91}
+.flow-machine-led[data-status=upstream]{color:#ffd18a}
 .flow-capacity-badge{color:#a7d7b6;pointer-events:none}
 .flow-capacity-badge[data-flow-edge-capacity=excess]{color:#a8c9e5}
 .flow-capacity-badge[data-flow-edge-capacity=starving]{color:#ffac9b}
@@ -406,6 +410,20 @@ body[data-sensory-motion="off"] .ratio-flow-auto .ratio-flow-final::before{anima
 .flow-capacity-badge path,.flow-missing-route{fill:none;stroke:currentColor;stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
 .flow-missing-route{color:#ffac9b}
 .flow-capacity-badge text{fill:currentColor;font-weight:750}
+.flow-capacity-ring-track{fill:#112736;stroke:#3d5869;stroke-width:2;vector-effect:non-scaling-stroke}
+.flow-capacity-ring-fill{fill:none;stroke:currentColor;stroke-width:2;vector-effect:non-scaling-stroke}
+.flow-tier-evidence{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:3px 0}
+.flow-tier-evidence .flow-tier-scenario{padding:4px 3px}
+.flow-tier-evidence .flow-tier-scenario[data-current]{border-color:var(--scenario-color);background:#244258}
+.flow-tier-evidence .flow-tier-scenario small{color:#c6dce9;font-size:10px}
+.fcc-planner-tabs[hidden],.common-tabs[hidden]{display:none!important}
+.fcc-plan-quick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:5px;align-items:end;margin:4px 0}
+.fcc-plan-quick select,.fcc-plan-quick button{min-height:32px;width:100%;min-width:0;padding:4px 6px;font-size:12px}
+.fcc-plan-quick select{color:#e7f2fc;background:#102536;border:1px solid #557789;border-radius:7px}
+.fcc-plan-quick button{color:#cce7fa;background:#213b50;border:1px solid #557789;border-radius:7px}
+.fcc-plan-quick .ratio-field{min-width:0}
+.fcc-plan-extra summary{color:#b3d5ef;cursor:pointer;padding:4px 0;font-size:11px}
+.fcc-plan-extra[open] summary{margin-bottom:4px}
 .flow-tier-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:5px}
 .flow-tier-compare[hidden]{display:none}
 .flow-tier-scenario{display:grid;gap:3px;padding:4px;border:1px solid #456880;border-radius:5px;font-size:11px;color:#e1edf8;--scenario-color:#e87572}

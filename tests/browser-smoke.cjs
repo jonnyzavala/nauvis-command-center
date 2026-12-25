@@ -18,7 +18,7 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   let w=prep(await loading);
   assert(sawCurtain,'First paint hides app shell while intro script is still loading');
   w.localStorage.setItem('nauvis-focus-mode-v1','full');
-  w=await load('&nauvis-update=1.1.46');
+  w=await load('&nauvis-update=1.1.47');
   assert(w.document.body.dataset.appMode==='focus'&&w.document.querySelector('#build.active')&&!w.document.querySelector('#balance.active'),'Old full-mode preference cannot restore old startup page');
   assert(!w.NauvisIntro.active()&&!w.document.documentElement.hasAttribute('data-intro-boot'),'Update navigation skips intro and leaves no curtain');prep(w);
   w=await load('&recover=1');
@@ -73,13 +73,17 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   const beltCard=()=>w.document.querySelector(beltRoot+' .flow-belt-resource');
   assert(beltCard()&&beltCard().textContent.includes('required'),'Blueprint belt view shows physical requirements and capacity');
   const assigned=()=>beltCard().querySelector('[data-flow-assigned]').textContent;
-  const initialBelts=assigned();
   set(w,beltRoot+' [data-flow-belt-tier]','0','input');
-  assert(assigned()===initialBelts,'Tier slider preserves assigned belt count');
+  assert(beltCard().dataset.capacityStatus!=='starving','Unedited belt assignments fit when changing tiers');
   set(w,beltRoot+' [data-flow-belt-count]','0','input');
   assert(beltCard().dataset.capacityStatus==='starving'&&assigned()==='0','Zero belts starve positive demand');
+  set(w,beltRoot+' [data-flow-belt-tier]','1','input');
+  assert(assigned()==='0','Tier comparison preserves a manually assigned belt count');
   await new Promise(r=>w.requestAnimationFrame(()=>w.requestAnimationFrame(r)));
   assert(w.document.querySelector(beltRoot+' [data-flow-edge-capacity="starving"]'),'Belt shortage appears on the existing connection');
+  assert(w.document.querySelector(beltRoot+' [data-flow-edge-capacity="starving"] .flow-capacity-ring-fill'),'Shortfall uses a flowchart percentage ring');
+  assert(w.document.querySelector(beltRoot+' [data-flow-machine-led][data-status="shortage"]'),'The first affected block has a direct-shortage LED');
+  assert(beltCard().querySelectorAll('[data-flow-tier-evidence] [data-tier]').length===4,'Belt tiers compare together without changing the plan');
   assert(w.document.querySelector(beltRoot+' .flow-output-track').dataset.capacityStatus==='starving','Installed bottleneck lowers estimated output');
   click(w,beltRoot+' [data-flow-capacity-view="ratios"]');
   assert(w.document.querySelector(beltRoot+' [data-flow-belt-allocation]').hidden&&beltToggle.checked,'Ratios hides belt allocation and preserves routing');
@@ -420,7 +424,7 @@ const harness=String.raw`<!doctype html><html><meta charset="utf-8"><title>NAUVI
   assert(w.document.querySelector('#commonEnrichmentResult').textContent.includes('0'),'Kovarex seed inputs update immediately');
   click(w,'[data-fcc-planner-tab="reference"]');click(w,'[data-common-tab="ratios"]');
   assert(!w.document.querySelector('[data-common-pane="ratios"]').hidden&&w.document.querySelector('[data-common-pane="nuclear"]').hidden,'Reference tabs switch without leaving Planner');
-  assert(w.document.querySelectorAll('[data-common-pane="ratios"] [data-common-flow]').length===8,'All eight common ratios render visual flowcharts');
+  assert(w.document.querySelectorAll('[data-common-pane="ratios"] [data-common-flow]').length===10,'All ten common ratios render visual flowcharts');
   assert(w.document.querySelector('[data-common-pane="ratios"] [data-common-edge="a-b"]').getAttribute('stroke-dasharray')==='4 3','Blue circuit acid connection renders as a dashed fluid path');
   click(w,'[data-common-plan="electronic-circuit"]');
   assert(w.NauvisRatioExplorer.currentResult().recipe==='electronic-circuit'||w.document.querySelector('#build [data-ratio-field="id"]').value==='electronic-circuit','Common ratio shortcut opens matching recipe');

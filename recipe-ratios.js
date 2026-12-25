@@ -195,6 +195,14 @@ const machineName=kind=>({foundry:'foundries',asm:'assemblers',chem:'chemical pl
 const state={id:guide.goal,rate:guide.rate,machine:guide.machine,source:guide.source,belt:guide.belt,
  moduleType:guide.moduleType||'none',moduleCount:guide.moduleCount||0,moduleType2:guide.moduleType2||'none',moduleCount2:guide.moduleCount2||0,
  machineQuality:guide.machineQuality||'normal',beaconSpeed:guide.beaconSpeed||0,preset:'custom'};
+const defaultsKey='nauvis-planner-defaults-v1';
+let plannerDefaults=null;
+try{
+ const saved=JSON.parse(localStorage.getItem(defaultsKey)||'null');
+ if(saved&&[.5,.75,1.25].includes(saved.machine)&&[900,1800,2700].includes(saved.belt))plannerDefaults={machine:saved.machine,belt:saved.belt};
+}catch{}
+if(plannerDefaults)Object.assign(state,plannerDefaults);
+const beltDefaults=[['900','Yellow belt'],['1800','Red belt'],['2700','Blue belt']];
 const baseContexts={stopBus:STOP_BUS,stopRaw:STOP_RAW,fluids:FLUID,names};
 let recipes=R,contexts=baseContexts,planet='Nauvis',mode='output',machineCount=1;
 function setPlanet(p){planet=p;const m=root.FCCSpaceAge.model(R,baseContexts,p);recipes=m.recipes;contexts=m.contexts;}
@@ -287,15 +295,17 @@ function buildView(result,card){
  const modeButtons='<div class="fcc-mode-buttons"><button type="button" data-fcc-mode="output" aria-pressed="'+(mode==='output')+'">Production goal</button><button type="button" data-fcc-mode="machines" aria-pressed="'+(mode==='machines')+'">Machine count</button></div>';
  const world=root.FCCSpaceAge.worlds[planet];
  const planetButtons='<div class="fcc-planet-switch fcc-six-worlds" role="group" aria-label="Planet recipe model">'+Object.keys(root.FCCSpaceAge.worlds).map(p=>'<button type="button" data-fcc-planet="'+escape(p)+'" aria-pressed="'+(planet===p)+'"><span class="fcc-orb" aria-hidden="true"></span><span class="fcc-planet-label"><b>'+escape(p.toUpperCase())+'</b></span></button>').join('')+'</div><div class="fcc-world-brief"><b>'+escape(world.label.toUpperCase())+'</b><span>'+escape(world.brief)+'</span></div>';
- const fieldset=planetButtons+modeButtons+'<div class="ratio-picker ratio-primary-controls"><div class="ratio-fields ratio-primary-fields">'+
+ const fieldset='<div class="ratio-picker ratio-primary-controls"><div class="ratio-fields ratio-primary-fields">'+
     '<div class="ratio-field ratio-recipe-field"><label>Recipe</label><details class="ratio-recipe-search"><summary>'+itemGlyph(state.id,25)+'<span>'+escape(recipes[state.id][0])+'</span><span aria-hidden="true">⌄</span></summary><div class="ratio-search-fields"><input id="'+id('search')+'" data-ratio-search type="search" aria-label="Find recipe" placeholder="Search recipes…" value="'+escape(recipeFilter)+'" autocomplete="off"><select data-recipe-filter aria-label="Recipe category">'+select([['all','Quick picks'],['browse','All recipes'],...RECIPE_GROUPS.map(g=>[g,g])],recipeCategory)+'</select><div data-recipe-results>'+recipeResults()+'</div></div></details><select hidden id="'+id('id')+'" data-ratio-field="id" aria-label="Selected recipe">'+groupedOptions()+'</select></div>'+
     (mode==='machines'?'<div class="ratio-field"><label for="'+id('machines')+'">Final machine count</label><input id="'+id('machines')+'" data-fcc-machine-count type="number" inputmode="numeric" min="1" max="10000" step="1" value="'+machineCount+'"><small>'+number(result.rate)+'/min rated output</small></div>':'<div class="ratio-field"><label for="'+id('rate')+'">Output / min</label><input id="'+id('rate')+'" data-ratio-field="rate" type="number" inputmode="decimal" min="0" max="25000" step="0.1" value="'+state.rate+'"></div>')+'</div></div>'+
-    (mode==='output'?'<section class="ratio-preset-panel ratio-compact-presets" aria-label="Output target recommendation"><div class="ratio-preset-options">'+presetButtons+'</div></section>':'<p class="ratio-muted">The selected final recipe count stays fixed while modules and beacons change its output. Upstream machines recalculate.</p>');
+    '<div class="fcc-plan-quick">'+selectField('machine','Assembler',tiers,state.machine)+selectField('belt','Plan belt',beltDefaults,state.belt)+'<button type="button" data-fcc-ratios-jump>Common ratios</button></div>'+
+    '<details class="fcc-plan-extra" data-fcc-plan-extra><summary>'+escape(planet)+' · '+(mode==='output'?'Production goal':'Machine count')+' · Presets &amp; setup</summary>'+planetButtons+modeButtons+
+    (mode==='output'?'<section class="ratio-preset-panel ratio-compact-presets" aria-label="Output target recommendation"><div class="ratio-preset-options">'+presetButtons+'</div></section>':'')+
+    '<button type="button" data-fcc-save-defaults>Make assembler and belt my defaults</button><small data-fcc-default-status role="status"></small></details>';
  const settings='<details class="ratio-planning-settings" data-ratio-settings><summary>Production settings <small>'+escape(state.machine===1.25?'Assembler 3':state.machine===.5?'Assembler 1':'Assembler 2')+' · '+(state.source==='bus'?'Bus-fed':state.source==='direct'?'Direct inputs':'Raw inputs')+(advancedOn?' · Upgrades active':'')+'</small></summary><div class="ratio-settings-body"><div class="ratio-fields">'+
-    selectField('machine','Assembler tier',tiers,state.machine)+
     selectField('source','Upstream production',[['bus','Bus-fed: produce local intermediates'],['raw','Raw: include smelting + chemicals'],['direct','Only this recipe · incoming inputs']],state.source)+
-    selectField('belt','Default feeder belt',[['900','Yellow · 900/min'],['1800','Red · 1,800/min'],['2700','Blue · 2,700/min']],state.belt)+'</div>'+(state.machine===.5?'<p class="ratio-muted">Assembler 1 uses 0.5× base crafting speed, no module slots or beacon effects, and cannot craft fluid recipes.</p>':'')+advanced+
-    '<p class="ratio-muted">'+escape(rec.rationale)+'</p><button type="button" data-fcc-profile-jump>Edit machine profile →</button></div></details>';
+    '</div>'+(state.machine===.5?'<p class="ratio-muted">Assembler 1 uses 0.5× base crafting speed, no module slots or beacon effects, and cannot craft fluid recipes.</p>':'')+advanced+
+    '<p class="ratio-muted">'+escape(rec.rationale)+'</p></div></details>';
  const tableRows=result.entries.map(x=>
     '<tr><td><span class="ratio-cell-item">'+itemGlyph(x.key,30)+'<strong>'+escape(x.name)+'</strong></span><div class="ratio-muted">'+machineName(x.kind)+'</div></td>'+
     '<td>'+number(x.needed)+'</td><td>'+number(x.perMachine)+'</td><td>'+precision(x.exact)+'</td><td class="ratio-rounded">'+x.count+'</td></tr>'
@@ -339,9 +349,10 @@ function renderCard(card){
   const issue=root.NauvisEffects.assemblerOneIssue(recipes,state,contexts);
   if(issue){state.machine=.75;tierNotice=issue+' Assembler 2 selected for this plan.';syncRate();}
   const result=analyzeRecipeRatios(recipes,state,contexts);
-  const compareOpen=target.querySelector('[data-upgrade-comparison]')?.open||false,settingsOpen=target.querySelector('[data-ratio-settings]')?.open||false,technicalOpen=target.querySelector('[data-ratio-legacy-table]')?.open||false;
+  const compareOpen=target.querySelector('[data-upgrade-comparison]')?.open||false,settingsOpen=target.querySelector('[data-ratio-settings]')?.open||false,technicalOpen=target.querySelector('[data-ratio-legacy-table]')?.open||false,setupOpen=target.querySelector('[data-fcc-plan-extra]')?.open||false;
   target.innerHTML=buildView(result,card);
   target.querySelector('[data-ratio-settings]').open=settingsOpen;
+  target.querySelector('[data-fcc-plan-extra]').open=setupOpen;
   const compare=target.querySelector('[data-upgrade-comparison]');if(compare)compare.open=compareOpen;
   target.querySelector('[data-compare-count]')?.addEventListener('input',e=>{const n=Number(e.target.value);if(!Number.isInteger(n)||n<1||n>10000)return;upgradeCount=n;target.querySelector('[data-compare-bars]').innerHTML=upgradeRows(n)});
   target.querySelector('[data-ratio-legacy-table]').open=technicalOpen;
@@ -362,7 +373,17 @@ function renderCard(card){
    const pick=target.querySelector('[data-ratio-field="id"]');if(pick){pick.value=item.dataset.recipePick;pick.dispatchEvent(new Event('change',{bubbles:true}))}
   });
   const errorText=err=>{const note=target.querySelector('[data-ratio-error]');if(note){note.textContent=err.message;note.hidden=false;}};
-  target.querySelector('[data-fcc-profile-jump]')?.addEventListener('click',()=>{root.FCCPlannerTabs?.show('reference');document.querySelector('[data-common-tab="profile"]')?.click();window.scrollTo(0,0)});
+  target.querySelector('[data-fcc-ratios-jump]')?.addEventListener('click',()=>{
+   root.FCCPlannerTabs?.show('reference');
+   document.querySelector('[data-common-tab="ratios"]')?.click();
+   document.querySelector('[data-planner-section="reference"]')?.scrollIntoView({block:'start'});
+  });
+  target.querySelector('[data-fcc-save-defaults]')?.addEventListener('click',()=>{
+   const message=target.querySelector('[data-fcc-default-status]');
+   const defaults={machine:state.machine,belt:state.belt};
+   try{localStorage.setItem(defaultsKey,JSON.stringify(defaults));plannerDefaults=defaults;message.textContent=' Saved on this device.'}
+   catch{message.textContent=' This browser could not save the defaults.'}
+  });
   target.querySelectorAll('[data-fcc-mode]').forEach(b=>b.addEventListener('click',()=>{
    const prevMode=mode,prevCount=machineCount,prevRate=state.rate;
    try{if(b.dataset.fccMode==='machines'){machineCount=Math.max(1,result.entries.find(r=>r.key===state.id)?.count||1);mode='machines';syncRate();}else{mode='output';state.preset='custom';}renderAll();}catch(err){mode=prevMode;machineCount=prevCount;state.rate=prevRate;errorText(err);}
@@ -384,6 +405,7 @@ function renderCard(card){
     try{state.rate=assertFiniteRate(raw,'Target')}catch(err){state.rate=prev;target.querySelector('[data-ratio-error]').textContent=err.message;target.querySelector('[data-ratio-error]').hidden=false;event.target.value=String(prev);return}
     state.preset=root.NauvisPresets?.modeFor(state.rate,recommendation())||'custom';
    }else if(kind==='id'){
+    if(plannerDefaults){Object.assign(state,plannerDefaults);root.NauvisRatioFlow?.beltTierByCard.delete(card.dataset.ratioExplorer);}
     state.id=raw;rememberRecipe(raw);upgradeCount=null;state.preset='balanced';state.rate=recommendation().balanced;
     recipeFilter='';recipeCategory='all';
    }else{
@@ -399,7 +421,7 @@ function renderCard(card){
     try{root.NauvisEffects.settings(state)}catch(err){state[kind]=prev;const error=target.querySelector('[data-ratio-error]');if(error){error.textContent=err.message;error.hidden=false}event.target.value=String(prev);return}
     if(kind==='machine'&&state.preset!=='custom')state.rate=recommendation()[state.preset];
    }
-   try{syncRate();if(kind==='machine'){const issue=root.NauvisEffects.assemblerOneIssue(recipes,state,contexts);if(issue)throw Error(issue);}tierNotice='';renderAll();}catch(err){Object.assign(state,before);event.target.value=String(prev);errorText(err);}
+   try{syncRate();if(kind==='machine'){const issue=root.NauvisEffects.assemblerOneIssue(recipes,state,contexts);if(issue)throw Error(issue);}if(kind==='belt')root.NauvisRatioFlow?.beltTierByCard.delete(card.dataset.ratioExplorer);tierNotice='';renderAll();}catch(err){Object.assign(state,before);event.target.value=String(prev);errorText(err);}
   }));
   target.querySelector('[data-ratio-lane-panel]')?.addEventListener('toggle',e=>{laneOpen=e.target.open});
   target.querySelector('[data-ratio-lane-array]')?.addEventListener('change',e=>{laneArray=e.target.value;laneOpen=true;renderAll()});
@@ -445,6 +467,7 @@ root.NauvisRatioExplorer={refresh:renderAll,currentResult,applyProfile(profile){
   if(root.FCCSpaceAge.worlds[goal.planet])setPlanet(goal.planet);
   if(!recipes[goal.id]&&R[goal.id])setPlanet('Nauvis');
   if(!recipes[goal.id])return;mode='output';
+  if(plannerDefaults){Object.assign(state,plannerDefaults);root.NauvisRatioFlow?.beltTierByCard.delete('build');}
   for(const key of ['id','rate','machine','source','belt','moduleType','moduleCount','moduleType2','moduleCount2','machineQuality','beaconSpeed'])
    if(goal[key]!==undefined)state[key]=goal[key];
   state.preset=root.NauvisPresets?.modeFor(state.rate,recommendation())||'custom';
